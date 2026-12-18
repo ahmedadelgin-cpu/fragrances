@@ -148,15 +148,22 @@ export async function createCloudOrder(payload) {
     throw new Error('السلة فارغة، يرجى إضافة منتج واحد على الأقل.');
   }
 
-  const customerName = String(payload.customerName || '').trim().slice(0, 120);
-  const customerPhone = String(payload.customerPhone || '').trim().slice(0, 40);
-  const normalizedPhone = normalizePhone(customerPhone).slice(0, 20);
-  if (!customerName || normalizedPhone.length < 6) {
-    throw new Error('يرجى إدخال اسم العميل ورقم هاتف صحيح (6 أرقام على الأقل).');
+  const customerName = String(payload.customerName || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  const rawPhone = String(payload.customerPhone || '').trim().slice(0, 40);
+  const normalizedPhone = normalizePhone(rawPhone).slice(0, 20);
+  const customerPhone = normalizedPhone;
+  const customerAddress = String(payload.customerAddress || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!customerName || !/^[\p{L}\s.'-]+$/u.test(customerName) || (customerName.match(/\p{L}/gu) || []).length < 3) {
+    throw new Error('يرجى إدخال اسم عميل صحيح (حروف فقط، 3 أحرف على الأقل).');
+  }
+  if (!/^01[0125]\d{8}$/.test(normalizedPhone)) {
+    throw new Error('يرجى إدخال رقم موبايل مصري صحيح مكون من 11 رقم (يبدأ بـ 010 أو 011 أو 012 أو 015).');
+  }
+  if (customerAddress.length < 5 || (customerAddress.match(/\p{L}/gu) || []).length < 3) {
+    throw new Error('يرجى كتابة العنوان / المحافظة بشكل صحيح (5 أحرف على الأقل).');
   }
 
   const customerFirstName = (customerName.split(/\s+/)[0] || customerName).slice(0, 60);
-  const customerAddress = String(payload.customerAddress || 'غير محدد').trim().slice(0, 200) || 'غير محدد';
   const sourcePage = String(payload.sourcePage || 'المتجر').trim().slice(0, 80) || 'المتجر';
   const purchaseType = String(payload.purchaseType || 'شراء').trim().slice(0, 80);
   const paymentMethod = String(payload.paymentMethod || 'الدفع عند الاستلام').trim().slice(0, 80);
@@ -447,11 +454,14 @@ export async function updateFactoryOrder(orderId, patch) {
     }
   }
 
-  const customerName = String(patch.customerName || '').trim().slice(0, 120);
-  const customerPhone = String(patch.customerPhone || '').trim().slice(0, 40);
-  const normalizedPhone = normalizePhone(customerPhone).slice(0, 20);
-  if (!customerName || normalizedPhone.length < 6) {
-    throw new Error('يرجى إدخال اسم العميل ورقم هاتف صحيح (6 أرقام على الأقل).');
+  const customerName = String(patch.customerName || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  const normalizedPhone = normalizePhone(patch.customerPhone).slice(0, 20);
+  const customerPhone = normalizedPhone;
+  if (!customerName || !/^[\p{L}\s.'-]+$/u.test(customerName) || (customerName.match(/\p{L}/gu) || []).length < 3) {
+    throw new Error('يرجى إدخال اسم عميل صحيح (حروف فقط، 3 أحرف على الأقل).');
+  }
+  if (!/^01[0125]\d{8}$/.test(normalizedPhone)) {
+    throw new Error('يرجى إدخال رقم موبايل مصري صحيح مكون من 11 رقم (يبدأ بـ 010 أو 011 أو 012 أو 015).');
   }
 
   const rawItems = Array.isArray(patch.items) ? patch.items.slice(0, 50) : [];
@@ -602,8 +612,8 @@ export async function updateCustomerCloudOrder(orderId, verificationPhone, paylo
   }
 
   const normPhone = normalizePhone(verificationPhone).slice(0, 20);
-  if (normPhone.length < 6) {
-    throw new Error('يرجى إدخال رقم الهاتف المسجل في الطلب (6 أرقام على الأقل) لتأكيد التعديل.');
+  if (!/^01[0125]\d{8}$/.test(normPhone)) {
+    throw new Error('يرجى إدخال رقم الموبايل المسجل في الطلب (11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015).');
   }
 
   const rawItems = Array.isArray(payload.items) ? payload.items.slice(0, 50) : [];

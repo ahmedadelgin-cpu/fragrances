@@ -283,10 +283,21 @@ app.post('/api/orders', (req, res) => {
   if (items.length === 0) {
     return res.status(400).json({ error: 'السلة فارغة، يرجى إضافة منتج واحد على الأقل.' });
   }
-  const customerName = String(body.customerName || '').trim().slice(0, 120);
-  const customerPhone = String(body.customerPhone || '').trim().slice(0, 40);
-  if (!customerName || !customerPhone) {
-    return res.status(400).json({ error: 'يرجى إدخال اسم العميل ورقم الهاتف.' });
+  const customerName = String(body.customerName || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  const customerPhone = String(body.customerPhone || '')
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/\D/g, '')
+    .slice(0, 11);
+  const customerAddress = String(body.customerAddress || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!customerName || !/^[\p{L}\s.'-]+$/u.test(customerName) || (customerName.match(/\p{L}/gu) || []).length < 3) {
+    return res.status(400).json({ error: 'يرجى إدخال اسم عميل صحيح (حروف فقط، 3 أحرف على الأقل).' });
+  }
+  if (!/^01[0125]\d{8}$/.test(customerPhone)) {
+    return res.status(400).json({ error: 'يرجى إدخال رقم موبايل مصري صحيح مكون من 11 رقم.' });
+  }
+  if (customerAddress.length < 5 || (customerAddress.match(/\p{L}/gu) || []).length < 3) {
+    return res.status(400).json({ error: 'يرجى كتابة العنوان / المحافظة بشكل صحيح (5 أحرف على الأقل).' });
   }
 
   const orders = readOrders();

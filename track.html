@@ -345,11 +345,12 @@
         </div>
 
         <div class="bg-sky-50 border border-sky-200 rounded-xl p-4 space-y-2">
-          <label for="cust-edit-verify-phone" class="block text-xs font-bold text-sky-950">
-            تأكيد رقم الهاتف المسجل في الطلب *
+          <label for="cust-edit-verify-phone" class="flex items-center justify-between text-xs font-bold text-sky-950">
+            <span>تأكيد رقم الهاتف المسجل في الطلب (11 رقم) *</span>
+            <span id="cust-edit-phone-count" class="font-mono text-[11px] text-sky-700">0/11</span>
           </label>
-          <input id="cust-edit-verify-phone" type="tel" required dir="ltr" placeholder="01012345678" class="w-full h-10 px-3 text-sm font-mono bg-white border border-sky-300 rounded-lg text-right focus:outline-none focus:ring-2 focus:ring-sky-600">
-          <p class="text-[11px] text-sky-800">لحماية طلبك، أدخل نفس رقم الهاتف المسجل عند إنشاء الطلب لاعتماد التعديل.</p>
+          <input id="cust-edit-verify-phone" type="tel" required inputmode="numeric" maxlength="11" pattern="01[0125][0-9]{8}" dir="ltr" placeholder="01012345678" class="w-full h-10 px-3 text-sm font-mono bg-white border border-sky-300 rounded-lg text-right focus:outline-none focus:ring-2 focus:ring-sky-600">
+          <p class="text-[11px] text-sky-800">لحماية طلبك، أدخل نفس رقم الهاتف المسجل (11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015) لاعتماد التعديل.</p>
         </div>
 
         <div id="cust-edit-error" role="alert" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
@@ -723,7 +724,9 @@
         Boolean(currentOrder.giftWrap) || currentOrder.purchaseType === 'طلب هدية وتغليف فاخر';
       document.getElementById('cust-edit-address').value = '';
       document.getElementById('cust-edit-notes').value = currentOrder.notes || '';
-      document.getElementById('cust-edit-verify-phone').value = lastVerifiedPhone || '';
+      const verifyPhoneEl = document.getElementById('cust-edit-verify-phone');
+      verifyPhoneEl.value = lastVerifiedPhone || '';
+      verifyPhoneEl.dispatchEvent(new Event('input'));
       document.getElementById('cust-catalog-search').value = '';
       activeCatalogCat = 'all';
       document.querySelectorAll('#cust-catalog-cats [data-cat-filter]').forEach((b) => {
@@ -855,6 +858,22 @@
     document.getElementById('cust-edit-purchase-type').addEventListener('change', calcCustomerEditTotals);
     document.getElementById('cust-edit-gift-wrap').addEventListener('change', calcCustomerEditTotals);
 
+    const custEditPhoneInput = document.getElementById('cust-edit-verify-phone');
+    const custEditPhoneCount = document.getElementById('cust-edit-phone-count');
+    function sanitizeCustPhoneInput() {
+      const digits = toAsciiDigits(custEditPhoneInput.value).replace(/\D/g, '').slice(0, 11);
+      if (custEditPhoneInput.value !== digits) custEditPhoneInput.value = digits;
+      if (custEditPhoneCount) {
+        const ok = /^01[0125]\d{8}$/.test(digits);
+        custEditPhoneCount.textContent = ok ? '11/11 ✓' : `${digits.length}/11`;
+        custEditPhoneCount.className = ok
+          ? 'font-mono text-[11px] font-bold text-emerald-700'
+          : 'font-mono text-[11px] text-sky-700';
+      }
+      return digits;
+    }
+    custEditPhoneInput.addEventListener('input', sanitizeCustPhoneInput);
+
     document.getElementById('customer-edit-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!currentOrder) return;
@@ -862,10 +881,27 @@
       const saveBtn = document.getElementById('cust-edit-save-btn');
       errBox.classList.add('hidden');
 
-      const verifyPhone = document.getElementById('cust-edit-verify-phone').value.trim();
-      if (!verifyPhone) {
-        errBox.textContent = 'يرجى إدخال رقم الهاتف المسجل في الطلب لتأكيد التعديل.';
+      if (!Array.isArray(draftEditItems) || draftEditItems.length === 0) {
+        errBox.textContent = 'يجب أن يحتوي الطلب على منتج واحد على الأقل.';
         errBox.classList.remove('hidden');
+        return;
+      }
+
+      const newAddr = document.getElementById('cust-edit-address').value.replace(/\s+/g, ' ').trim();
+      if (newAddr && (newAddr.length < 5 || (newAddr.match(/\p{L}/gu) || []).length < 3)) {
+        errBox.textContent = 'إذا أردت تحديث العنوان يرجى كتابته بشكل صحيح (5 أحرف على الأقل)، أو اتركه فارغاً للإبقاء على العنوان الحالي.';
+        errBox.classList.remove('hidden');
+        document.getElementById('cust-edit-address').focus();
+        return;
+      }
+
+      const verifyPhone = sanitizeCustPhoneInput();
+      if (!/^01[0125]\d{8}$/.test(verifyPhone)) {
+        errBox.textContent = verifyPhone.length !== 11
+          ? `رقم الهاتف يجب أن يتكون من 11 رقم بالضبط (المكتوب الآن: ${verifyPhone.length}).`
+          : 'أدخل رقم موبايل مصري صحيح يبدأ بـ 010 أو 011 أو 012 أو 015.';
+        errBox.classList.remove('hidden');
+        custEditPhoneInput.focus();
         return;
       }
 
@@ -953,6 +989,6 @@
       }
     })();
   </script>
-  <script src="cart-store.js?v=5"></script>
+  <script src="cart-store.js?v=6"></script>
 </body>
 </html>

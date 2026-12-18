@@ -286,17 +286,23 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label for="ls-customer-name" class="block text-xs font-bold text-slate-700 mb-1">اسم العميل *</label>
-                  <input id="ls-customer-name" type="text" required placeholder="الاسم بالكامل" class="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+                  <input id="ls-customer-name" type="text" required minlength="3" maxlength="120" autocomplete="name" placeholder="الاسم بالكامل (حروف فقط)" class="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+                  <p id="ls-name-err" class="hidden text-[11px] font-bold text-rose-700 mt-1"></p>
                 </div>
                 <div>
-                  <label for="ls-customer-phone" class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف *</label>
-                  <input id="ls-customer-phone" type="tel" required placeholder="01012345678" dir="ltr" class="w-full h-10 px-3 text-sm font-mono bg-white border border-slate-300 rounded-lg text-right focus:outline-none focus:ring-2 focus:ring-sky-600">
+                  <label for="ls-customer-phone" class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1">
+                    <span>رقم الهاتف (11 رقم) *</span>
+                    <span id="ls-phone-count" class="font-mono text-[11px] text-slate-500">0/11</span>
+                  </label>
+                  <input id="ls-customer-phone" type="tel" required inputmode="numeric" maxlength="11" pattern="01[0125][0-9]{8}" autocomplete="tel" placeholder="01012345678" dir="ltr" class="w-full h-10 px-3 text-sm font-mono bg-white border border-slate-300 rounded-lg text-right focus:outline-none focus:ring-2 focus:ring-sky-600">
+                  <p id="ls-phone-err" class="hidden text-[11px] font-bold text-rose-700 mt-1"></p>
                 </div>
               </div>
 
               <div>
-                <label for="ls-customer-address" class="block text-xs font-bold text-slate-700 mb-1">العنوان / المحافظة</label>
-                <input id="ls-customer-address" type="text" placeholder="مثال: القاهرة - مدينة نصر" class="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+                <label for="ls-customer-address" class="block text-xs font-bold text-slate-700 mb-1">العنوان / المحافظة *</label>
+                <input id="ls-customer-address" type="text" required minlength="5" maxlength="200" autocomplete="street-address" placeholder="مثال: القاهرة - مدينة نصر - شارع عباس العقاد" class="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+                <p id="ls-address-err" class="hidden text-[11px] font-bold text-rose-700 mt-1"></p>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -329,7 +335,8 @@
 
               <div>
                 <label for="ls-order-notes" class="block text-xs font-bold text-slate-700 mb-1">ملاحظات للمصنع (اختياري)</label>
-                <textarea id="ls-order-notes" rows="2" placeholder="مثال: كتابة اسم العميل على الزجاجة أو تعديل نسبة المسك..." class="w-full p-2.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600"></textarea>
+                <textarea id="ls-order-notes" rows="2" maxlength="500" placeholder="مثال: كتابة اسم العميل على الزجاجة أو تعديل نسبة المسك..." class="w-full p-2.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600"></textarea>
+                <p id="ls-notes-err" class="hidden text-[11px] font-bold text-rose-700 mt-1"></p>
               </div>
 
               <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
@@ -395,6 +402,107 @@
     document.getElementById('ls-purchase-type').addEventListener('change', renderDrawerBody);
     document.getElementById('ls-gift-wrap').addEventListener('change', renderDrawerBody);
 
+    const nameInput = document.getElementById('ls-customer-name');
+    const phoneInput = document.getElementById('ls-customer-phone');
+    const addrInput = document.getElementById('ls-customer-address');
+    const notesInput = document.getElementById('ls-order-notes');
+    const phoneCountEl = document.getElementById('ls-phone-count');
+
+    function toAsciiDigitsLocal(val) {
+      return String(val || '')
+        .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+        .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+    }
+
+    function setFieldState(inputEl, errElId, message) {
+      const errEl = document.getElementById(errElId);
+      if (message) {
+        inputEl.classList.remove('border-slate-300', 'border-emerald-500');
+        inputEl.classList.add('border-rose-500');
+        if (errEl) {
+          errEl.textContent = message;
+          errEl.classList.remove('hidden');
+        }
+        return false;
+      }
+      inputEl.classList.remove('border-rose-500');
+      inputEl.classList.add(inputEl.value.trim() ? 'border-emerald-500' : 'border-slate-300');
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.classList.add('hidden');
+      }
+      return true;
+    }
+
+    function validateName(showIfEmpty) {
+      const cleaned = nameInput.value.replace(/\s+/g, ' ').trim();
+      if (!cleaned) {
+        return showIfEmpty ? setFieldState(nameInput, 'ls-name-err', 'يرجى كتابة اسم العميل (حروف فقط).') : setFieldState(nameInput, 'ls-name-err', '');
+      }
+      if (!/^[\p{L}\s.'-]+$/u.test(cleaned)) {
+        return setFieldState(nameInput, 'ls-name-err', 'الاسم يجب أن يحتوي على حروف فقط بدون أرقام أو رموز.');
+      }
+      if ((cleaned.match(/\p{L}/gu) || []).length < 3) {
+        return setFieldState(nameInput, 'ls-name-err', 'اكتب الاسم بشكل صحيح (3 أحرف على الأقل).');
+      }
+      return setFieldState(nameInput, 'ls-name-err', '');
+    }
+
+    function validatePhone(showIfEmpty) {
+      const digits = toAsciiDigitsLocal(phoneInput.value).replace(/\D/g, '').slice(0, 11);
+      if (phoneInput.value !== digits) phoneInput.value = digits;
+      if (phoneCountEl) {
+        const isOk = /^01[0125]\d{8}$/.test(digits);
+        phoneCountEl.textContent = isOk ? '11/11 ✓' : `${digits.length}/11`;
+        phoneCountEl.className = isOk
+          ? 'font-mono text-[11px] font-bold text-emerald-700'
+          : (digits.length > 0 && digits.length < 11 ? 'font-mono text-[11px] font-bold text-amber-700' : 'font-mono text-[11px] text-slate-500');
+      }
+      if (!digits) {
+        return showIfEmpty ? setFieldState(phoneInput, 'ls-phone-err', 'يرجى إدخال رقم الهاتف (11 رقم).') : setFieldState(phoneInput, 'ls-phone-err', '');
+      }
+      if (digits.length !== 11) {
+        return setFieldState(phoneInput, 'ls-phone-err', `رقم الهاتف يجب أن يكون 11 رقم بالضبط (المكتوب الآن: ${digits.length}).`);
+      }
+      if (!/^01[0125]\d{8}$/.test(digits)) {
+        return setFieldState(phoneInput, 'ls-phone-err', 'أدخل رقم موبايل مصري صحيح يبدأ بـ 010 أو 011 أو 012 أو 015.');
+      }
+      return setFieldState(phoneInput, 'ls-phone-err', '');
+    }
+
+    function validateAddress(showIfEmpty) {
+      const val = addrInput.value.replace(/\s+/g, ' ').trim();
+      if (!val) {
+        return showIfEmpty ? setFieldState(addrInput, 'ls-address-err', 'يرجى كتابة العنوان / المحافظة (5 أحرف على الأقل).') : setFieldState(addrInput, 'ls-address-err', '');
+      }
+      if (val.length < 5 || (val.match(/\p{L}/gu) || []).length < 3) {
+        return setFieldState(addrInput, 'ls-address-err', 'اكتب العنوان بشكل صحيح وواضح (المحافظة والمنطقة، 5 أحرف على الأقل).');
+      }
+      return setFieldState(addrInput, 'ls-address-err', '');
+    }
+
+    function validateNotes() {
+      if (notesInput.value.length > 500) {
+        return setFieldState(notesInput, 'ls-notes-err', 'الملاحظات يجب ألا تتجاوز 500 حرف.');
+      }
+      return setFieldState(notesInput, 'ls-notes-err', '');
+    }
+
+    nameInput.addEventListener('input', () => {
+      const sanitized = nameInput.value.replace(/[^\p{L}\s.'-]/gu, '');
+      if (nameInput.value !== sanitized) nameInput.value = sanitized;
+      validateName(false);
+    });
+    nameInput.addEventListener('blur', () => validateName(false));
+
+    phoneInput.addEventListener('input', () => validatePhone(false));
+    phoneInput.addEventListener('blur', () => validatePhone(false));
+
+    addrInput.addEventListener('input', () => validateAddress(false));
+    addrInput.addEventListener('blur', () => validateAddress(false));
+
+    notesInput.addEventListener('input', validateNotes);
+
     document.getElementById('ls-checkout-section').addEventListener('submit', async (e) => {
       e.preventDefault();
       const errBox = document.getElementById('ls-checkout-error');
@@ -407,15 +515,33 @@
         return;
       }
 
-      const customerName = document.getElementById('ls-customer-name').value.trim();
-      const customerPhone = document.getElementById('ls-customer-phone').value.trim();
-      const customerAddress = document.getElementById('ls-customer-address').value.trim() || 'غير محدد';
+      const nameOk = validateName(true);
+      const phoneOk = validatePhone(true);
+      const addrOk = validateAddress(true);
+      const notesOk = validateNotes();
+
+      const customerName = nameInput.value.replace(/\s+/g, ' ').trim();
+      const customerPhone = toAsciiDigitsLocal(phoneInput.value).replace(/\D/g, '').slice(0, 11);
+      const customerAddress = addrInput.value.replace(/\s+/g, ' ').trim();
       const paymentMethod = document.getElementById('ls-payment-method').value;
       const bottleSize = document.getElementById('ls-bottle-size').value;
-      const notes = document.getElementById('ls-order-notes').value.trim();
+      const notes = notesInput.value.trim();
 
-      if (!customerName || !customerPhone) {
-        errBox.textContent = 'يرجى كتابة اسم العميل ورقم الهاتف قبل إرسال الطلب للمصنع.';
+      if (!nameOk || !phoneOk || !addrOk || !notesOk) {
+        errBox.textContent = 'يرجى مراجعة البيانات المحددة باللون الأحمر واستكمالها بشكل صحيح قبل إرسال الطلب.';
+        errBox.classList.remove('hidden');
+        if (!nameOk) nameInput.focus();
+        else if (!phoneOk) phoneInput.focus();
+        else if (!addrOk) addrInput.focus();
+        else notesInput.focus();
+        return;
+      }
+
+      const ALLOWED_TYPES = ['شراء', 'طلب هدية وتغليف فاخر'];
+      const ALLOWED_PAYMENTS = ['الدفع عند الاستلام', 'بطاقة بنكية', 'تحويل إنستاباي', 'فودافون كاش'];
+      const ALLOWED_SIZES = ['30 مل', '50 مل', '100 مل'];
+      if (!ALLOWED_TYPES.includes(purchaseType) || !ALLOWED_PAYMENTS.includes(paymentMethod) || !ALLOWED_SIZES.includes(bottleSize)) {
+        errBox.textContent = 'يرجى اختيار نوع شراء وطريقة دفع وحجم عبوة صحيحة من القائمة.';
         errBox.classList.remove('hidden');
         return;
       }
