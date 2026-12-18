@@ -582,6 +582,12 @@
       document.getElementById('ht-customer').textContent = `${order.customerName} · ${order.purchaseType || ''}`;
       document.getElementById('ht-status').textContent = order.status;
       document.getElementById('ht-full-link').href = `track.html?order=${encodeURIComponent(order.id)}`;
+      const editLink = document.getElementById('ht-edit-link');
+      if (editLink) {
+        const editable = order.status === 'جديد في الانتظار' || order.status === 'قيد التركيب والتصنيع';
+        editLink.href = `track.html?order=${encodeURIComponent(order.id)}&edit=1`;
+        editLink.classList.toggle('hidden', !editable);
+      }
 
       const currentIdx = Math.max(0, STAGES.findIndex((s) => s.key === order.status));
       document.getElementById('ht-stages').innerHTML = STAGES.map((st, idx) => {

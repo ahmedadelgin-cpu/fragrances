@@ -69,11 +69,16 @@
     <div id="just-ordered-banner" class="no-print hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div class="space-y-1">
         <p class="text-sm font-bold text-emerald-950">تم إرسال طلبك بنجاح إلى المصنع</p>
-        <p id="just-ordered-text" class="text-xs text-emerald-800">يمكنك متابعة مراحل تصنيع وتجهيز عطرك من هذه الصفحة في أي وقت.</p>
+        <p id="just-ordered-text" class="text-xs text-emerald-800">يمكنك متابعة مراحل تصنيع وتجهيز عطرك أو تعديله وإضافة منتجات أخرى من هذه الصفحة في أي وقت.</p>
       </div>
-      <a href="factory.html" class="inline-flex items-center justify-center px-4 py-2 text-xs font-bold bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100 rounded-lg whitespace-nowrap shrink-0">
-        بوابة المصنع (للإدارة)
-      </a>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button id="just-ordered-edit-btn" type="button" class="inline-flex items-center justify-center px-4 py-2 text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800 rounded-lg whitespace-nowrap shrink-0 transition-colors">
+          تعديل الطلب / إضافة منتج
+        </button>
+        <a href="factory.html" class="inline-flex items-center justify-center px-4 py-2 text-xs font-bold bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100 rounded-lg whitespace-nowrap shrink-0">
+          بوابة المصنع (للإدارة)
+        </a>
+      </div>
     </div>
 
     <!-- Search Card -->
@@ -81,20 +86,26 @@
       <div class="max-w-2xl space-y-2">
         <p class="text-xs font-bold text-sky-800">خدمة عملاء LUXURY SCENT</p>
         <h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900">
-          تتبع حالة طلبك لحظة بلحظة
+          تتبع حالة طلبك أو عدّل عليه وأضف منتجات جديدة
         </h1>
         <p class="text-sm text-slate-600">
-          أدخل رقم الطلب (مثال: <span class="font-mono font-semibold">ORD-1001</span>) أو رقم الهاتف المسجل عند الشراء للاطلاع على مرحلة التصنيع والتجهيز بالمصنع.
+          أدخل رقم الطلب (مثال: <span class="font-mono font-semibold">ORD-1001</span>) أو رقم الهاتف المسجل عند الشراء لمتابعة مرحلة التصنيع أو تعديل الطلب وإضافة عطور أخرى على نفس رقم الطلب.
         </p>
       </div>
 
-      <form id="track-search-form" class="flex flex-col sm:flex-row gap-3 max-w-2xl">
+      <form id="track-search-form" class="flex flex-col sm:flex-row gap-3 max-w-3xl">
         <label for="track-input" class="sr-only">رقم الطلب أو رقم الهاتف</label>
         <input id="track-input" type="text" placeholder="أدخل رقم الطلب أو رقم الهاتف..." class="flex-1 h-12 px-4 text-sm font-mono bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600">
-        <button type="submit" class="h-12 px-7 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold rounded-xl whitespace-nowrap shrink-0 transition-colors">
+        <button type="submit" class="h-12 px-6 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold rounded-xl whitespace-nowrap shrink-0 transition-colors">
           بحث عن الطلب
         </button>
+        <button id="hero-edit-order-btn" type="button" class="h-12 px-5 bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold rounded-xl whitespace-nowrap shrink-0 transition-colors">
+          تعديل الطلب / إضافة منتج
+        </button>
       </form>
+      <p id="hero-edit-hint" class="hidden text-xs font-bold text-sky-900 bg-sky-50 border border-sky-200 rounded-xl px-4 py-2.5 max-w-3xl">
+        أدخل رقم الطلب أو رقم الهاتف في خانة البحث أعلاه ثم اضغط «بحث عن الطلب» لفتح نافذة تعديل الطلب وإضافة منتجات جديدة على نفس رقم الطلب.
+      </p>
     </section>
 
     <!-- Empty / Not Found State -->
@@ -165,7 +176,12 @@
 
       <!-- Full Order Details & Items -->
       <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
-        <h3 class="font-display text-lg font-bold text-slate-900">تفاصيل الطلب ومواصفات العطور</h3>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h3 class="font-display text-lg font-bold text-slate-900">تفاصيل الطلب ومواصفات العطور</h3>
+          <button id="items-section-edit-btn" type="button" class="no-print inline-flex items-center justify-center h-9 px-4 text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-lg transition-colors self-start sm:self-auto">
+            + إضافة منتج آخر / تعديل الطلب
+          </button>
+        </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs bg-slate-50 border border-slate-200 rounded-xl p-4">
           <div class="space-y-1">
@@ -378,7 +394,7 @@
     </div>
   </footer>
 
-  <script src="catalog-data.js"></script>
+  <script src="catalog-data.js?v=2"></script>
   <script>
     const STAGES = [
       { key: 'جديد في الانتظار', title: 'استلام الطلب', desc: 'وصل الطلب إلى المصنع' },
@@ -444,7 +460,10 @@
 
       const editable = isCustomerEditable(order.status);
       document.getElementById('open-customer-edit-btn').classList.toggle('hidden', !editable);
+      document.getElementById('items-section-edit-btn').classList.toggle('hidden', !editable);
+      document.getElementById('just-ordered-edit-btn').classList.toggle('hidden', !editable);
       document.getElementById('edit-locked-note').classList.toggle('hidden', editable);
+      document.getElementById('hero-edit-hint').classList.add('hidden');
 
       document.getElementById('res-id').textContent = order.id;
       document.getElementById('res-date').textContent = formatDate(order.createdAt);
@@ -701,18 +720,21 @@
         image: it.image || ''
       }));
 
-      const purchaseSelect = document.getElementById('cust-edit-purchase-type');
-      if ([...purchaseSelect.options].some((o) => o.value === currentOrder.purchaseType)) {
-        purchaseSelect.value = currentOrder.purchaseType;
+      function setSelectValueSafely(selectEl, val) {
+        if (!val) return;
+        const exists = [...selectEl.options].some((o) => o.value === val);
+        if (!exists) {
+          const opt = document.createElement('option');
+          opt.value = val;
+          opt.textContent = val;
+          selectEl.appendChild(opt);
+        }
+        selectEl.value = val;
       }
-      const bottleSelect = document.getElementById('cust-edit-bottle-size');
-      if ([...bottleSelect.options].some((o) => o.value === currentOrder.bottleSize)) {
-        bottleSelect.value = currentOrder.bottleSize;
-      }
-      const concSelect = document.getElementById('cust-edit-concentration');
-      if ([...concSelect.options].some((o) => o.value === currentOrder.concentration)) {
-        concSelect.value = currentOrder.concentration;
-      }
+
+      setSelectValueSafely(document.getElementById('cust-edit-purchase-type'), currentOrder.purchaseType);
+      setSelectValueSafely(document.getElementById('cust-edit-bottle-size'), currentOrder.bottleSize);
+      setSelectValueSafely(document.getElementById('cust-edit-concentration'), currentOrder.concentration);
 
       document.getElementById('cust-edit-gift-wrap').checked =
         Boolean(currentOrder.giftWrap) || currentOrder.purchaseType === 'طلب هدية وتغليف فاخر';
@@ -752,6 +774,23 @@
     });
 
     document.getElementById('open-customer-edit-btn').addEventListener('click', openCustomerEditModal);
+    document.getElementById('items-section-edit-btn').addEventListener('click', openCustomerEditModal);
+    document.getElementById('just-ordered-edit-btn').addEventListener('click', openCustomerEditModal);
+    document.getElementById('hero-edit-order-btn').addEventListener('click', () => {
+      if (currentOrder && isCustomerEditable(currentOrder.status)) {
+        openCustomerEditModal();
+        return;
+      }
+      const hint = document.getElementById('hero-edit-hint');
+      if (currentOrder && !isCustomerEditable(currentOrder.status)) {
+        hint.textContent = 'هذا الطلب دخل مرحلة التعبئة أو التسليم، لذلك تم إغلاق التعديل الإلكتروني للحفاظ على دقة الشحنة.';
+      } else {
+        hint.textContent = 'أدخل رقم الطلب أو رقم الهاتف في خانة البحث أعلاه ثم اضغط «بحث عن الطلب» لفتح نافذة تعديل الطلب وإضافة منتجات جديدة على نفس رقم الطلب.';
+      }
+      hint.classList.remove('hidden');
+      const input = document.getElementById('track-input');
+      input.focus();
+    });
     document.getElementById('cust-edit-close-btn').addEventListener('click', () => {
       document.getElementById('customer-edit-modal').classList.add('hidden');
     });
@@ -913,6 +952,7 @@
       const params = new URLSearchParams(window.location.search);
       const orderParam = params.get('order');
       const isNew = params.get('new') === '1';
+      const wantsEdit = params.get('edit') === '1';
 
       if (isNew && orderParam) {
         const banner = document.getElementById('just-ordered-banner');
@@ -924,6 +964,9 @@
       if (orderParam) {
         document.getElementById('track-input').value = orderParam;
         await searchOrder(orderParam);
+        if (wantsEdit && currentOrder && isCustomerEditable(currentOrder.status)) {
+          openCustomerEditModal();
+        }
       }
     })();
   </script>
