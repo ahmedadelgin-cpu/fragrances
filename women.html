@@ -49,6 +49,7 @@
         <a href="women.html" class="text-white font-bold border-b-2 border-white pb-1">النساء</a>
         <a href="kids.html" class="hover:text-white transition-colors">الأطفال</a>
         <a href="older people.html" class="hover:text-white transition-colors">كبار السن</a>
+        <a href="shopping.html" class="hover:text-white transition-colors font-bold">قائمة الشراء</a>
         <a href="track.html" class="hover:text-white transition-colors">متابعة الطلب</a>
         <a href="factory.html" class="hover:text-white transition-colors">المصنع</a>
       </nav>
@@ -91,153 +92,48 @@
     <h2 class="text-3xl font-black text-rose-900 mb-10 text-center md:text-right border-r-4 border-rose-500 pr-4">إصدارات مذهلة لكِ 🔥</h2>
 
     <!-- Grid بنفس شكل الـ Card في الرئيسية -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10">
-      
-      <!-- كرت: سيمفوني (مثال مستخدم) -->
-      <div class="bg-white rounded-3xl p-5 border border-rose-100 shadow-md hover:shadow-xl transition-all flex flex-col justify-between">
-        <div>
-          <div class="relative bg-rose-50 rounded-2xl p-4 mb-4 text-center overflow-hidden">
-            <span class="absolute top-3 right-3 bg-rose-500 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase">الأكثر رقة</span>
-            <img src="photo/Good Girl.jfif" class="w-44 h-44 object-cover mx-auto rounded-xl shadow-md border-2 border-white">
+    <div id="women-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+    <script>
+      (function () {
+        const items = [
+          { n: 'Good Girl - Symphony', i: 'photo/Good Girl.jfif', p: 550, d: 'مزيج الياسمين والفانيليا والكاكاو الفاخر' },
+          { n: 'Si Rose', i: 'photo/Si.jfif', p: 550, d: 'عراقة الزهور الدمشقية مع لمسة كلاسيكية' },
+          { n: 'Coco Mademoiselle', i: 'photo/Coco Mademoiselle.jfif', p: 550, d: 'انتعاش البرتقال والورد التركي والباتشولي' },
+          { n: 'جود جيرل كلاسيك', i: 'photo/جود جيرل.jfif', p: 550, d: 'أنوثة جريئة بنفحات التونكا واللوز' },
+          { n: 'عطر اولمبيا', i: 'photo/عطر اولمبيا.jfif', p: 550, d: 'فانيليا مالحة مع ياسمين الماء الدافئ' },
+          { n: 'فيكتورة سكرت', i: 'photo/فيكتورة سكرت.jfif', p: 550, d: 'نسمات فاكهية ناعمة ولمسة مسك حريري' },
+          { n: 'عطر بربري هير', i: 'photo/عطر بربري هير.jfif', p: 550, d: 'توت أحمر وعنبر ناعم بروح عصرية' },
+          { n: 'Libre YSL', i: 'photo/Libre.jfif', p: 550, d: 'لافندر فرنسي مع زهر البرتقال المغربي' },
+          { n: 'La Vie Est Belle', i: 'photo/La Vie Est Belle.jfif', p: 550, d: 'سوسن وباتشولي وسكر الفانيليا الدافئ' },
+          { n: 'مضاوي جولد النسائي', i: 'photo/مضاوي.jfif', p: 560, d: 'عبير عربي فاخر بزهر المشمش والمسك' },
+          { n: 'سيمفوني بلوسوم', i: 'photo/سيمفوني.jfif', p: 540, d: 'أزهار ربيعية متناغمة بثبات هادئ' },
+          { n: 'ايربابورا سويت', i: 'photo/ايربابورا.jfif', p: 580, d: 'فواكه استوائية مع مسك أبيض فواح' },
+          { n: 'بارادايس فلورال', i: 'photo/بارادايس جاردن.jfif', p: 550, d: 'باقة حدائق استوائية بنفحات خضراء ناعمة' },
+          { n: 'اون ذا بيتش سمر', i: 'photo/اون ذا بيتش.jfif', p: 520, d: 'نسمات صيفية خفيفة مناسبة للنهار' },
+          { n: 'باسيفك شيل روز', i: 'photo/باسيفك شيل.jfif', p: 530, d: 'نعناع ونعومة حمضيات بلمسة أنثوية' },
+          { n: 'Coco Mademoiselle إنتنس', i: 'photo/Coco Mademoiselle.jfif', p: 620, d: 'تركيز أعمق من الباتشولي والفانيليا' },
+          { n: 'Libre إنتنس', i: 'photo/Libre.jfif', p: 600, d: 'أوركيد وزهر برتقال بجاذبية مسائية' },
+          { n: 'Si باسيوني', i: 'photo/Si.jfif', p: 590, d: 'كمثرى وكشمش أسود مع ورد حريري' },
+          { n: 'La Vie Est Belle سوليه', i: 'photo/La Vie Est Belle.jfif', p: 570, d: 'لمسة جوز الهند وزهور بيضاء مشرقة' },
+          { n: 'فيكتورة سكرت بامبشل', i: 'photo/فيكتورة سكرت.jfif', p: 510, d: 'باشن فروت وفاوانيا بإشراقة أنثوية' }
+        ];
+        document.getElementById('women-products-grid').innerHTML = items.map((w) => `
+          <div class="bg-white rounded-3xl p-5 border border-rose-100 shadow-md hover:shadow-xl transition-all flex flex-col justify-between">
+            <div>
+              <div class="bg-rose-50 rounded-2xl p-3 mb-4 text-center">
+                <img src="${w.i}" alt="${w.n}" loading="lazy" class="w-40 h-40 object-cover mx-auto rounded-xl border-2 border-white shadow">
+              </div>
+              <h3 class="text-lg font-bold text-slate-800 mb-1 text-right">${w.n}</h3>
+              <p class="text-xs text-slate-500 text-right leading-relaxed">${w.d}</p>
+            </div>
+            <div class="flex items-center justify-between mt-5 border-t pt-4">
+              <span class="text-lg font-black text-rose-600">${w.p} ج.م</span>
+              <button type="button" class="bg-rose-500 hover:bg-rose-600 text-white font-bold px-5 py-2 rounded-xl text-xs transition-colors">أضف للسلة</button>
+            </div>
           </div>
-          <h3 class="text-xl font-bold text-slate-800 mb-1 text-right">Good Girl - Symphony</h3>
-          <p class="text-xs text-slate-500 text-right leading-relaxed font-medium">مزيج من الياسمين والفانيليا يأسر الحواس في كل مناسبة.</p>
-        </div>
-        <div class="flex items-center justify-between mt-6 border-t pt-4">
-          <span class="text-xl font-black text-rose-600 tracking-tighter">550 <small class="font-bold">ج.م</small></span>
-          <a href="shopping.html" class="bg-rose-500 hover:bg-rose-600 text-white font-bold px-8 py-2.5 rounded-xl text-sm transition-all shadow-md shadow-rose-200">أضف للسلة</a>
-        </div>
-      </div>
-
-      <!-- كرت: مضاوي -->
-      <div class="bg-white rounded-3xl p-5 border border-rose-100 shadow-md hover:shadow-xl transition-all flex flex-col justify-between">
-        <div>
-          <div class="relative bg-rose-50 rounded-2xl p-4 mb-4 text-center overflow-hidden">
-             <span class="absolute top-3 right-3 bg-pink-400 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase">حصري</span>
-            <img src="photo/Si.jfif" class="w-44 h-44 object-cover mx-auto rounded-xl">
-          </div>
-          <h3 class="text-xl font-bold text-slate-800 mb-1 text-right font-black uppercase">Si </h3>
-          <p class="text-xs text-slate-500 text-right font-medium italic">عراقة الشرق ممتزجة مع لمسة كلاسيكية خالدة.</p>
-        </div>
-        <div class="flex items-center justify-between mt-6 border-t pt-4">
-          <span class="text-xl font-black text-rose-600 tracking-tighter">550 ج.م</span>
-          <a href="shopping.html" class="bg-rose-500 hover:bg-rose-600 text-white font-bold px-8 py-2.5 rounded-xl text-sm shadow-md transition-colors">شراء الآن</a>
-        </div>
-      </div>
-
-<!-- كرت: ايربابورا -->
-      <div class="bg-white rounded-3xl p-5 border border-rose-100 shadow-md hover:shadow-xl transition-all flex flex-col justify-between">
-        <div>
-          <div class="relative bg-rose-50 rounded-2xl p-4 mb-4 text-center overflow-hidden">
-             <span class="absolute top-3 right-3 bg-amber-400 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase">زهور ملكية</span>
-            <img src="photo/Coco Mademoiselle.jfif" class="w-44 h-44 object-cover mx-auto rounded-xl border-4 border-white/50 shadow-md">
-          </div>
-          <h3 class="text-xl font-bold text-slate-800 mb-1 text-right italic font-black uppercase">Coco Mademoiselle</h3>
-          <p class="text-xs text-slate-500 text-right leading-relaxed font-bold opacity-80 uppercase tracking-widest italic tracking-tighter shadow-md">مجموعة النظافة والنعومة القصوى</p>
-        </div>
-        <div class="flex items-center justify-between mt-6 border-t pt-4 font-black">
-          <span class="text-xl text-rose-600 tracking-tighter shadow-md uppercase italic italic">550 ج.م</span>
-          <a href="shopping.html" class="bg-rose-500 hover:bg-rose-600 text-white font-bold px-8 py-2.5 rounded-xl text-sm shadow-xl italic italic uppercase shadow shadow-all border-rose-50 border">احجز لطلفك</a>
-        </div>
-      </div>
-<!-- كرت: ايربابورا -->
-      <div class="bg-white rounded-3xl p-5 border border-rose-100 shadow-md hover:shadow-xl transition-all flex flex-col justify-between">
-        <div>
-          <div class="relative bg-rose-50 rounded-2xl p-4 mb-4 text-center overflow-hidden">
-             <span class="absolute top-3 right-3 bg-amber-400 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase">زهور ملكية</span>
-            <img src="photo/جود جيرل.jfif" class="w-44 h-44 object-cover mx-auto rounded-xl border-4 border-white/50 shadow-md">
-          </div>
-          <h3 class="text-xl font-bold text-slate-800 mb-1 text-right italic font-black uppercase">جود جيرل</h3>
-          <p class="text-xs text-slate-500 text-right leading-relaxed font-bold opacity-80 uppercase tracking-widest italic tracking-tighter shadow-md">مجموعة النظافة والنعومة القصوى</p>
-        </div>
-        <div class="flex items-center justify-between mt-6 border-t pt-4 font-black">
-          <span class="text-xl text-rose-600 tracking-tighter shadow-md uppercase italic italic">550 ج.م</span>
-          <a href="shopping.html" class="bg-rose-500 hover:bg-rose-600 text-white font-bold px-8 py-2.5 rounded-xl text-sm shadow-xl italic italic uppercase shadow shadow-all border-rose-50 border">احجز لطلفك</a>
-        </div>
-      </div>
-<!-- كرت: ايربابورا -->
-      <div class="bg-white rounded-3xl p-5 border border-rose-100 shadow-md hover:shadow-xl transition-all flex flex-col justify-between">
-        <div>
-          <div class="relative bg-rose-50 rounded-2xl p-4 mb-4 text-center overflow-hidden">
-             <span class="absolute top-3 right-3 bg-amber-400 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase">زهور ملكية</span>
-            <img src="photo/عطر اولمبيا.jfif" class="w-44 h-44 object-cover mx-auto rounded-xl border-4 border-white/50 shadow-md">
-          </div>
-          <h3 class="text-xl font-bold text-slate-800 mb-1 text-right italic font-black uppercase">عطر اولمبيا</h3>
-          <p class="text-xs text-slate-500 text-right leading-relaxed font-bold opacity-80 uppercase tracking-widest italic tracking-tighter shadow-md">مجموعة النظافة والنعومة القصوى</p>
-        </div>
-        <div class="flex items-center justify-between mt-6 border-t pt-4 font-black">
-          <span class="text-xl text-rose-600 tracking-tighter shadow-md uppercase italic italic">550 ج.م</span>
-          <a href="shopping.html" class="bg-rose-500 hover:bg-rose-600 text-white font-bold px-8 py-2.5 rounded-xl text-sm shadow-xl italic italic uppercase shadow shadow-all border-rose-50 border">احجز لطلفك</a>
-        </div>
-      </div>
-<!-- كرت: ايربابورا -->
-      <div class="bg-white rounded-3xl p-5 border border-rose-100 shadow-md hover:shadow-xl transition-all flex flex-col justify-between">
-        <div>
-          <div class="relative bg-rose-50 rounded-2xl p-4 mb-4 text-center overflow-hidden">
-             <span class="absolute top-3 right-3 bg-amber-400 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase">زهور ملكية</span>
-            <img src="photo/فيكتورة سكرت.jfif" class="w-44 h-44 object-cover mx-auto rounded-xl border-4 border-white/50 shadow-md">
-          </div>
-          <h3 class="text-xl font-bold text-slate-800 mb-1 text-right italic font-black uppercase">فيكتورة سكرت</h3>
-          <p class="text-xs text-slate-500 text-right leading-relaxed font-bold opacity-80 uppercase tracking-widest italic tracking-tighter shadow-md">مجموعة النظافة والنعومة القصوى</p>
-        </div>
-        <div class="flex items-center justify-between mt-6 border-t pt-4 font-black">
-          <span class="text-xl text-rose-600 tracking-tighter shadow-md uppercase italic italic">550 ج.م</span>
-          <a href="shopping.html" class="bg-rose-500 hover:bg-rose-600 text-white font-bold px-8 py-2.5 rounded-xl text-sm shadow-xl italic italic uppercase shadow shadow-all border-rose-50 border">احجز لطلفك</a>
-        </div>
-      </div>
-
-
-<!-- كرت: ايربابورا -->
-      <div class="bg-white rounded-3xl p-5 border border-rose-100 shadow-md hover:shadow-xl transition-all flex flex-col justify-between">
-        <div>
-          <div class="relative bg-rose-50 rounded-2xl p-4 mb-4 text-center overflow-hidden">
-             <span class="absolute top-3 right-3 bg-amber-400 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase">زهور ملكية</span>
-            <img src="photo/عطر بربري هير.jfif" class="w-44 h-44 object-cover mx-auto rounded-xl border-4 border-white/50 shadow-md">
-          </div>
-          <h3 class="text-xl font-bold text-slate-800 mb-1 text-right italic font-black uppercase">عطر بربري هير</h3>
-          <p class="text-xs text-slate-500 text-right leading-relaxed font-bold opacity-80 uppercase tracking-widest italic tracking-tighter shadow-md">مجموعة النظافة والنعومة القصوى</p>
-        </div>
-        <div class="flex items-center justify-between mt-6 border-t pt-4 font-black">
-          <span class="text-xl text-rose-600 tracking-tighter shadow-md uppercase italic italic">550 ج.م</span>
-          <a href="shopping.html" class="bg-rose-500 hover:bg-rose-600 text-white font-bold px-8 py-2.5 rounded-xl text-sm shadow-xl italic italic uppercase shadow shadow-all border-rose-50 border">احجز لطلفك</a>
-        </div>
-      </div>
-
-<!-- كرت: ايربابورا -->
-      <div class="bg-white rounded-3xl p-5 border border-rose-100 shadow-md hover:shadow-xl transition-all flex flex-col justify-between">
-        <div>
-          <div class="relative bg-rose-50 rounded-2xl p-4 mb-4 text-center overflow-hidden">
-             <span class="absolute top-3 right-3 bg-amber-400 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase">زهور ملكية</span>
-            <img src="photo/Libre.jfif" class="w-44 h-44 object-cover mx-auto rounded-xl border-4 border-white/50 shadow-md">
-          </div>
-          <h3 class="text-xl font-bold text-slate-800 mb-1 text-right italic font-black uppercase">Libre</h3>
-          <p class="text-xs text-slate-500 text-right leading-relaxed font-bold opacity-80 uppercase tracking-widest italic tracking-tighter shadow-md">مجموعة النظافة والنعومة القصوى</p>
-        </div>
-        <div class="flex items-center justify-between mt-6 border-t pt-4 font-black">
-          <span class="text-xl text-rose-600 tracking-tighter shadow-md uppercase italic italic">550 ج.م</span>
-          <a href="shopping.html" class="bg-rose-500 hover:bg-rose-600 text-white font-bold px-8 py-2.5 rounded-xl text-sm shadow-xl italic italic uppercase shadow shadow-all border-rose-50 border">احجز لطلفك</a>
-        </div>
-      </div>
-
-
-
-      <!-- كرت: ايربابورا -->
-      <div class="bg-white rounded-3xl p-5 border border-rose-100 shadow-md hover:shadow-xl transition-all flex flex-col justify-between">
-        <div>
-          <div class="relative bg-rose-50 rounded-2xl p-4 mb-4 text-center overflow-hidden">
-             <span class="absolute top-3 right-3 bg-amber-400 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase">زهور ملكية</span>
-            <img src="photo/La Vie Est Belle.jfif" class="w-44 h-44 object-cover mx-auto rounded-xl border-4 border-white/50 shadow-md">
-          </div>
-          <h3 class="text-xl font-bold text-slate-800 mb-1 text-right italic font-black uppercase">La Vie Est Belle</h3>
-          <p class="text-xs text-slate-500 text-right leading-relaxed font-bold opacity-80 uppercase tracking-widest italic tracking-tighter shadow-md">مجموعة النظافة والنعومة القصوى</p>
-        </div>
-        <div class="flex items-center justify-between mt-6 border-t pt-4 font-black">
-          <span class="text-xl text-rose-600 tracking-tighter shadow-md uppercase italic italic">550 ج.م</span>
-          <a href="shopping.html" class="bg-rose-500 hover:bg-rose-600 text-white font-bold px-8 py-2.5 rounded-xl text-sm shadow-xl italic italic uppercase shadow shadow-all border-rose-50 border">احجز لطلفك</a>
-        </div>
-      </div>
-
-    </div>
+        `).join('');
+      })();
+    </script>
   </main>
 
   <!-- Footer -->
