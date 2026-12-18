@@ -159,10 +159,26 @@
 
     <!-- Cloud Database Auth Banner -->
     <div id="cloud-auth-banner" class="hidden bg-sky-50 border border-sky-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div class="space-y-1.5">
+      <div class="space-y-1.5 flex-1">
         <p id="cloud-auth-title" class="text-sm font-bold text-sky-950">ربط حساب المصنع بقاعدة البيانات السحابية</p>
         <p id="cloud-auth-desc" class="text-xs text-sky-800">للاطلاع على جميع طلبات العملاء الواردة من أي جهاز وتحديث مراحل التصنيع لحظياً، سجّل الدخول بحساب الإدارة المعتمد (Ahmed.adelgin@gmail.com).</p>
-        <p id="cloud-auth-error" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5 mt-1"></p>
+        <p id="cloud-auth-error" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 mt-1"></p>
+        <div id="cloud-domain-help" class="hidden mt-2 p-3 bg-white border border-rose-200 rounded-xl space-y-2 text-xs text-slate-700">
+          <p class="font-bold text-slate-900">خطوات تفعيل النطاق في Firebase خلال ثوانٍ:</p>
+          <ol class="list-decimal list-inside space-y-1">
+            <li>انسخ اسم النطاق الحالي: <code id="cloud-current-domain" dir="ltr" class="font-mono font-bold bg-slate-100 px-1.5 py-0.5 rounded text-slate-900"></code></li>
+            <li>افتح إعدادات <strong>Authentication → Settings → Authorized domains</strong> في Firebase وأضف النطاق ثم احفظ.</li>
+            <li>ارجع هنا واضغط <strong>تسجيل الدخول بحساب الإدارة (Google)</strong> مرة أخرى.</li>
+          </ol>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button id="copy-cloud-domain-btn" type="button" class="px-3 py-1.5 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition-colors">
+              نسخ النطاق
+            </button>
+            <a id="open-firebase-auth-settings" href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-3 py-1.5 text-xs font-bold bg-sky-700 hover:bg-sky-800 text-white rounded-lg transition-colors">
+              فتح إعدادات Authorized domains في Firebase
+            </a>
+          </div>
+        </div>
       </div>
       <button id="cloud-google-signin-btn" type="button" class="px-5 py-2.5 text-xs font-bold bg-sky-700 hover:bg-sky-800 text-white rounded-xl whitespace-nowrap shrink-0 transition-colors">
         تسجيل الدخول بحساب الإدارة (Google)
@@ -447,6 +463,7 @@
     let currentCloudUser = null;
     let cloudReady = false;
     let knownOrderIds = new Set();
+    let syncSeq = 0;
 
     async function ensureFb() {
       if (!fbMod) {
@@ -563,6 +580,7 @@
         cloudErr.classList.remove('hidden');
       } else {
         cloudErr.classList.add('hidden');
+        document.getElementById('cloud-domain-help').classList.add('hidden');
       }
       cloudBanner.classList.remove('hidden');
       renderKPIs();
@@ -577,6 +595,7 @@
 
       document.getElementById('cloud-auth-banner').classList.add('hidden');
       document.getElementById('cloud-auth-error').classList.add('hidden');
+      document.getElementById('cloud-domain-help').classList.add('hidden');
       document.getElementById('cloud-connected-pill').classList.remove('hidden');
       document.getElementById('cloud-switch-account-btn').classList.remove('hidden');
       document.getElementById('orders-loading').classList.add('hidden');
@@ -601,6 +620,7 @@
 
     async function startCloudOrdersSync() {
       if (!factoryToken) return;
+      const mySeq = ++syncSeq;
       stopOrdersListener();
       if (!currentCloudUser) {
         showCloudAuthRequired('');
@@ -610,15 +630,24 @@
       document.getElementById('orders-loading').classList.remove('hidden');
       try {
         const fb = await ensureFb();
-        ordersUnsub = await fb.subscribeFactoryOrders(
+        if (mySeq !== syncSeq || !factoryToken) return;
+        const unsub = await fb.subscribeFactoryOrders(
           (liveOrders) => {
+            if (mySeq !== syncSeq) return;
             handleOrdersUpdate(liveOrders);
           },
           () => {
+            if (mySeq !== syncSeq) return;
             showCloudAuthRequired('تعذر تحميل الطلبات السحابية بهذا الحساب. تأكد من تسجيل الدخول بحساب الإدارة المعتمد.');
           }
         );
+        if (mySeq !== syncSeq || !factoryToken) {
+          if (typeof unsub === 'function') unsub();
+          return;
+        }
+        ordersUnsub = unsub;
       } catch (err) {
+        if (mySeq !== syncSeq) return;
         const msg = err && err.message ? err.message : '';
         if (msg === 'AUTH_REQUIRED') {
           showCloudAuthRequired('');
@@ -1002,14 +1031,29 @@
 
     async function triggerGoogleAdminSignIn() {
       const errBox = document.getElementById('cloud-auth-error');
+      const domainHelp = document.getElementById('cloud-domain-help');
+      errBox.textContent = '';
       errBox.classList.add('hidden');
+      domainHelp.classList.add('hidden');
       try {
         const fb = await ensureFb();
         await fb.signInFactoryAdmin();
       } catch (err) {
         const code = err && err.code ? err.code : '';
         if (code === 'auth/unauthorized-domain') {
-          errBox.textContent = 'هذا النطاق غير مضاف بعد في Firebase Authentication -> Authorized domains. أضف رابط الموقع في إعدادات Firebase Auth ثم أعد المحاولة.';
+          const hostname = window.location.hostname || window.location.host;
+          errBox.textContent = `النطاق (${hostname}) غير مضاف في إعدادات النطاقات المصرح بها (Authorized domains) داخل Firebase Authentication.`;
+          document.getElementById('cloud-current-domain').textContent = hostname;
+          try {
+            const fb = await ensureFb();
+            const initRes = await fb.initFirebase();
+            const projectId = initRes && initRes.cfg && initRes.cfg.projectId ? initRes.cfg.projectId : '';
+            if (projectId) {
+              document.getElementById('open-firebase-auth-settings').href =
+                `https://console.firebase.google.com/project/${encodeURIComponent(projectId)}/authentication/settings`;
+            }
+          } catch { /* fallback href */ }
+          domainHelp.classList.remove('hidden');
         } else if (code === 'auth/popup-blocked') {
           errBox.textContent = 'المتصفح حظر نافذة تسجيل الدخول. يرجى السماح بالنوافذ المنبثقة لهذا الموقع ثم المحاولة مجدداً.';
         } else if (code !== 'auth/popup-closed-by-user') {
@@ -1020,6 +1064,20 @@
         }
       }
     }
+
+    document.getElementById('copy-cloud-domain-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('copy-cloud-domain-btn');
+      const host = window.location.hostname || window.location.host;
+      try {
+        await navigator.clipboard.writeText(host);
+        btn.textContent = 'تم النسخ ✓';
+        setTimeout(() => {
+          btn.textContent = 'نسخ النطاق';
+        }, 1600);
+      } catch {
+        btn.textContent = host;
+      }
+    });
 
     document.getElementById('cloud-google-signin-btn').addEventListener('click', triggerGoogleAdminSignIn);
     document.getElementById('cloud-switch-account-btn').addEventListener('click', triggerGoogleAdminSignIn);
