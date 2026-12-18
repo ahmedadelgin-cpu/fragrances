@@ -304,7 +304,7 @@ app.post('/api/orders', (req, res) => {
   }));
 
   const computedSubtotal = sanitizedItems.reduce((sum, i) => sum + i.price * i.qty, 0);
-  const purchaseType = String(body.purchaseType || 'شراء فوري (قطاعي)').slice(0, 80);
+  const purchaseType = String(body.purchaseType || 'شراء').slice(0, 80);
   const giftWrap = Boolean(body.giftWrap) || purchaseType === 'طلب هدية وتغليف فاخر';
   const computedDiscount = purchaseType === 'طلب جملة / كميات' ? Math.round(computedSubtotal * 0.10) : 0;
   const computedGiftFee = giftWrap && computedSubtotal > 0 && computedSubtotal < 1000 ? 50 : 0;

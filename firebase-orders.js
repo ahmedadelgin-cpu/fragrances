@@ -158,7 +158,7 @@ export async function createCloudOrder(payload) {
   const customerFirstName = (customerName.split(/\s+/)[0] || customerName).slice(0, 60);
   const customerAddress = String(payload.customerAddress || 'غير محدد').trim().slice(0, 200) || 'غير محدد';
   const sourcePage = String(payload.sourcePage || 'المتجر').trim().slice(0, 80) || 'المتجر';
-  const purchaseType = String(payload.purchaseType || 'شراء فوري (قطاعي)').trim().slice(0, 80);
+  const purchaseType = String(payload.purchaseType || 'شراء').trim().slice(0, 80);
   const paymentMethod = String(payload.paymentMethod || 'الدفع عند الاستلام').trim().slice(0, 80);
   const concentration = String(payload.concentration || 'تركيز قياسي 20% (Eau de Parfum)').trim().slice(0, 80);
   const bottleSize = String(payload.bottleSize || '100 مل').trim().slice(0, 60);
@@ -469,7 +469,7 @@ export async function updateFactoryOrder(orderId, patch) {
 
   const customerFirstName = (customerName.split(/\s+/)[0] || customerName).slice(0, 60);
   const customerAddress = String(patch.customerAddress || 'غير محدد').trim().slice(0, 200) || 'غير محدد';
-  const purchaseType = String(patch.purchaseType || 'شراء فوري (قطاعي)').trim().slice(0, 80);
+  const purchaseType = String(patch.purchaseType || 'شراء').trim().slice(0, 80);
   const paymentMethod = String(patch.paymentMethod || 'الدفع عند الاستلام').trim().slice(0, 80);
   const concentration = String(patch.concentration || 'تركيز قياسي 20% (Eau de Parfum)').trim().slice(0, 80);
   const bottleSize = String(patch.bottleSize || '100 مل (قياسي)').trim().slice(0, 60);
@@ -619,7 +619,7 @@ export async function updateCustomerCloudOrder(orderId, verificationPhone, paylo
     image: sanitizeImageUrl(item.image)
   }));
 
-  const purchaseType = String(payload.purchaseType || 'شراء فوري (قطاعي)').trim().slice(0, 80);
+  const purchaseType = String(payload.purchaseType || 'شراء').trim().slice(0, 80);
   const concentration = String(payload.concentration || 'تركيز قياسي 20% (Eau de Parfum)').trim().slice(0, 80);
   const bottleSize = String(payload.bottleSize || '100 مل (قياسي)').trim().slice(0, 60);
   const giftWrap = Boolean(payload.giftWrap) || purchaseType === 'طلب هدية وتغليف فاخر';

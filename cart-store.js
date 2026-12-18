@@ -159,14 +159,11 @@
     const cart = loadCart();
     const subtotal = getCartSubtotal(cart);
     const purchaseTypeEl = document.getElementById('ls-purchase-type');
-    const purchaseType = purchaseTypeEl ? purchaseTypeEl.value : 'شراء فوري (قطاعي)';
+    const purchaseType = purchaseTypeEl ? purchaseTypeEl.value : 'شراء';
     const giftEl = document.getElementById('ls-gift-wrap');
     const giftChecked = (giftEl && giftEl.checked) || purchaseType === 'طلب هدية وتغليف فاخر';
 
-    let discount = 0;
-    if (purchaseType === 'طلب جملة / كميات' && subtotal > 0) {
-      discount = Math.round(subtotal * 0.10);
-    }
+    const discount = 0;
 
     const giftFee = giftChecked && subtotal > 0 && subtotal < 1000 ? 50 : 0;
     const total = Math.max(0, subtotal - discount + giftFee);
@@ -306,9 +303,7 @@
                 <div>
                   <label for="ls-purchase-type" class="block text-xs font-bold text-slate-700 mb-1">نوع عملية الشراء</label>
                   <select id="ls-purchase-type" class="w-full h-10 px-3 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
-                    <option value="شراء فوري (قطاعي)">شراء فوري (قطاعي)</option>
-                    <option value="طلب جملة / كميات">طلب جملة / كميات (خصم 10%)</option>
-                    <option value="طلب تصنيع وتركيب خاص">طلب تصنيع وتركيب خاص</option>
+                    <option value="شراء">شراء</option>
                     <option value="طلب هدية وتغليف فاخر">طلب هدية وتغليف فاخر</option>
                   </select>
                 </div>
@@ -319,7 +314,6 @@
                     <option value="بطاقة بنكية">بطاقة بنكية (فيزا / ماستركارد)</option>
                     <option value="تحويل إنستاباي">تحويل إنستاباي (InstaPay)</option>
                     <option value="فودافون كاش">فودافون كاش</option>
-                    <option value="دفع آجل (تعاقد جملة)">دفع آجل (تعاقد جملة)</option>
                   </select>
                 </div>
               </div>
