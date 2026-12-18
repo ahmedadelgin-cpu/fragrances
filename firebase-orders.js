@@ -1,0 +1,443 @@
+import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut
+} from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+import {
+  getFirestore,
+  collection,
+  doc,
+  getDoc,
+  getDocFromServer,
+  getDocs,
+  query,
+  orderBy,
+  limit,
+  writeBatch,
+  serverTimestamp
+} from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
+
+export const OperationType = Object.freeze({
+  CREATE: 'create',
+  UPDATE: 'update',
+  DELETE: 'delete',
+  LIST: 'list',
+  GET: 'get',
+  WRITE: 'write'
+});
+
+let initPromise = null;
+let cached = null;
+
+export function toAsciiDigits(str) {
+  return String(str ?? '')
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
+export function normalizePhone(phone) {
+  let digits = toAsciiDigits(phone).replace(/[^\d]/g, '');
+  if (digits.startsWith('0020')) digits = '0' + digits.slice(4);
+  else if (digits.startsWith('20') && digits.length >= 11) digits = '0' + digits.slice(2);
+  else if (digits.length === 10 && digits.startsWith('1')) digits = '0' + digits;
+  return digits;
+}
+
+export function normalizeOrderIdQuery(val) {
+  const cleaned = toAsciiDigits(val).trim().replace(/^#/, '').replace(/\s+/g, '').toUpperCase();
+  if (!cleaned) return '';
+  if (/^ORD-[A-Z0-9_-]+$/.test(cleaned)) return cleaned;
+  if (/^\d{3,8}$/.test(cleaned)) return `ORD-${cleaned}`;
+  return cleaned;
+}
+
+function handleFirestoreError(error, operationType, path, auth) {
+  const currentUser = auth ? auth.currentUser : null;
+  const errInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: currentUser?.uid ?? null,
+      email: currentUser?.email ?? null,
+      emailVerified: currentUser?.emailVerified ?? null,
+      isAnonymous: currentUser?.isAnonymous ?? null,
+      tenantId: currentUser?.tenantId ?? null,
+      providerInfo: (currentUser?.providerData || []).map((provider) => ({
+        providerId: provider.providerId ?? null,
+        email: provider.email ?? null
+      }))
+    },
+    operationType,
+    path
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+async function testConnection(db) {
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Please check your Firebase configuration.');
+    }
+  }
+}
+
+export async function initFirebase() {
+  if (cached) return cached;
+  if (initPromise) return initPromise;
+
+  initPromise = (async () => {
+    const res = await fetch('/firebase-applet-config.json', { cache: 'no-store' });
+    if (!res.ok) {
+      throw new Error('تعذر تحميل إعدادات قاعدة البيانات السحابية.');
+    }
+    const cfg = await res.json();
+    const app = getApps().length ? getApp() : initializeApp(cfg);
+    const db = getFirestore(app, cfg.firestoreDatabaseId);
+    const auth = getAuth(app);
+    const googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+    if (typeof window !== 'undefined') {
+      testConnection(db);
+    }
+
+    cached = { app, db, auth, googleProvider, cfg };
+    return cached;
+  })();
+
+  try {
+    return await initPromise;
+  } catch (err) {
+    initPromise = null;
+    throw err;
+  }
+}
+
+function sanitizeImageUrl(url) {
+  const s = String(url || '').trim();
+  if (!s) return '';
+  if (s.startsWith('photo/') && !s.includes('..')) return s.slice(0, 200);
+  if (/^https?:\/\//i.test(s)) return s.slice(0, 300);
+  return '';
+}
+
+function timestampToIso(val) {
+  if (!val) return new Date().toISOString();
+  if (typeof val.toDate === 'function') return val.toDate().toISOString();
+  if (typeof val === 'string') return val;
+  return new Date().toISOString();
+}
+
+function generateOrderId() {
+  const lead = String(1 + (Math.floor(Date.now() / 1000) % 9));
+  const mid = String(Date.now()).slice(-3);
+  const tail = String(Math.floor(100 + Math.random() * 900));
+  return `ORD-${lead}${mid}${tail}`;
+}
+
+export async function createCloudOrder(payload) {
+  const { db, auth } = await initFirebase();
+
+  const rawItems = Array.isArray(payload.items) ? payload.items.slice(0, 50) : [];
+  if (rawItems.length === 0) {
+    throw new Error('السلة فارغة، يرجى إضافة منتج واحد على الأقل.');
+  }
+
+  const customerName = String(payload.customerName || '').trim().slice(0, 120);
+  const customerPhone = String(payload.customerPhone || '').trim().slice(0, 40);
+  const normalizedPhone = normalizePhone(customerPhone).slice(0, 20);
+  if (!customerName || normalizedPhone.length < 6) {
+    throw new Error('يرجى إدخال اسم العميل ورقم هاتف صحيح (6 أرقام على الأقل).');
+  }
+
+  const customerFirstName = (customerName.split(/\s+/)[0] || customerName).slice(0, 60);
+  const customerAddress = String(payload.customerAddress || 'غير محدد').trim().slice(0, 200) || 'غير محدد';
+  const sourcePage = String(payload.sourcePage || 'المتجر').trim().slice(0, 80) || 'المتجر';
+  const purchaseType = String(payload.purchaseType || 'شراء فوري (قطاعي)').trim().slice(0, 80);
+  const paymentMethod = String(payload.paymentMethod || 'الدفع عند الاستلام').trim().slice(0, 80);
+  const concentration = String(payload.concentration || 'تركيز قياسي 20% (Eau de Parfum)').trim().slice(0, 80);
+  const bottleSize = String(payload.bottleSize || '100 مل').trim().slice(0, 60);
+  const giftWrap = Boolean(payload.giftWrap) || purchaseType === 'طلب هدية وتغليف فاخر';
+  const notes = String(payload.notes || '').trim().slice(0, 500);
+
+  const sanitizedItems = rawItems.map((item) => ({
+    name: String(item.name || '').trim().slice(0, 120) || 'عطر فاخر',
+    category: String(item.category || 'عام').trim().slice(0, 60) || 'عام',
+    price: Math.max(0, Number(item.price) || 0),
+    qty: Math.max(1, Math.min(500, Math.floor(Number(item.qty) || 1))),
+    image: sanitizeImageUrl(item.image)
+  }));
+
+  const subtotal = sanitizedItems.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const discount = purchaseType === 'طلب جملة / كميات' ? Math.round(subtotal * 0.10) : 0;
+  const giftFee = giftWrap && subtotal > 0 && subtotal < 1000 ? 50 : 0;
+  const total = Math.max(0, subtotal - discount + giftFee);
+
+  let orderId = generateOrderId();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const orderRef = doc(db, 'orders', orderId);
+    const trackingRef = doc(db, 'orderTrackings', orderId);
+    const phoneKey = `phone_${normalizedPhone}`;
+    const phoneRef = doc(db, 'phoneLookups', phoneKey);
+
+    const batch = writeBatch(db);
+    batch.set(orderRef, {
+      id: orderId,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      sourcePage,
+      customerName,
+      customerPhone,
+      normalizedPhone,
+      customerAddress,
+      purchaseType,
+      paymentMethod,
+      concentration,
+      bottleSize,
+      giftWrap,
+      notes,
+      factoryNotes: '',
+      status: 'جديد في الانتظار',
+      items: sanitizedItems,
+      subtotal,
+      discount,
+      giftFee,
+      total
+    });
+
+    batch.set(trackingRef, {
+      orderId,
+      customerFirstName,
+      purchaseType,
+      concentration,
+      bottleSize,
+      status: 'جديد في الانتظار',
+      factoryNotes: '',
+      items: sanitizedItems,
+      total,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+
+    batch.set(phoneRef, {
+      latestOrderId: orderId,
+      updatedAt: serverTimestamp()
+    });
+
+    try {
+      await batch.commit();
+      return {
+        id: orderId,
+        createdAt: new Date().toISOString(),
+        sourcePage,
+        customerName,
+        customerPhone,
+        customerAddress,
+        purchaseType,
+        paymentMethod,
+        concentration,
+        bottleSize,
+        giftWrap,
+        notes,
+        factoryNotes: '',
+        status: 'جديد في الانتظار',
+        items: sanitizedItems,
+        subtotal,
+        discount,
+        giftFee,
+        total
+      };
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      if (attempt < 2 && msg.toLowerCase().includes('already exists')) {
+        orderId = generateOrderId();
+        continue;
+      }
+      handleFirestoreError(error, OperationType.WRITE, `orders/${orderId}`, auth);
+    }
+  }
+
+  throw new Error('تعذر تسجيل الطلب حالياً.');
+}
+
+function mapTrackingDoc(snapData) {
+  return {
+    id: snapData.orderId,
+    createdAt: timestampToIso(snapData.createdAt),
+    updatedAt: timestampToIso(snapData.updatedAt),
+    sourcePage: 'المتجر الإلكتروني',
+    customerName: snapData.customerFirstName || 'عميل LUXURY SCENT',
+    customerPhone: 'محمي للخصوصية',
+    customerAddress: 'محفوظ لدى المصنع',
+    purchaseType: snapData.purchaseType || '',
+    paymentMethod: 'مسجل بالطلب',
+    concentration: snapData.concentration || '20%',
+    bottleSize: snapData.bottleSize || '100 مل',
+    giftWrap: snapData.purchaseType === 'طلب هدية وتغليف فاخر',
+    notes: '',
+    factoryNotes: snapData.factoryNotes || '',
+    status: snapData.status || 'جديد في الانتظار',
+    items: Array.isArray(snapData.items) ? snapData.items : [],
+    subtotal: Number(snapData.total) || 0,
+    discount: 0,
+    giftFee: 0,
+    total: Number(snapData.total) || 0
+  };
+}
+
+export async function lookupCloudOrder(rawQuery) {
+  const { db, auth } = await initFirebase();
+  const q = toAsciiDigits(rawQuery).trim();
+  if (!q) return [];
+
+  const cleanedDigits = q.replace(/[^\d]/g, '');
+  const looksLikeOrderId = /^#?ORD-/i.test(q) || (cleanedDigits.length >= 3 && cleanedDigits.length <= 8 && !q.startsWith('0'));
+
+  if (looksLikeOrderId) {
+    const targetOrderId = normalizeOrderIdQuery(q);
+    if (targetOrderId && /^[a-zA-Z0-9_-]{1,40}$/.test(targetOrderId)) {
+      const path = `orderTrackings/${targetOrderId}`;
+      try {
+        const snap = await getDoc(doc(db, 'orderTrackings', targetOrderId));
+        if (snap.exists()) {
+          return [mapTrackingDoc(snap.data())];
+        }
+      } catch (error) {
+        handleFirestoreError(error, OperationType.GET, path, auth);
+      }
+    }
+  }
+
+  const normPhone = normalizePhone(q);
+  if (normPhone.length >= 6 && normPhone.length <= 20) {
+    const phoneKey = `phone_${normPhone}`;
+    const phonePath = `phoneLookups/${phoneKey}`;
+    let latestOrderId = '';
+    try {
+      const phoneSnap = await getDoc(doc(db, 'phoneLookups', phoneKey));
+      if (phoneSnap.exists()) {
+        latestOrderId = String(phoneSnap.data()?.latestOrderId || '');
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.GET, phonePath, auth);
+    }
+
+    if (latestOrderId && /^[a-zA-Z0-9_-]{1,40}$/.test(latestOrderId)) {
+      const trackPath = `orderTrackings/${latestOrderId}`;
+      try {
+        const trackSnap = await getDoc(doc(db, 'orderTrackings', latestOrderId));
+        if (trackSnap.exists()) {
+          return [mapTrackingDoc(trackSnap.data())];
+        }
+      } catch (error) {
+        handleFirestoreError(error, OperationType.GET, trackPath, auth);
+      }
+    }
+  }
+
+  return [];
+}
+
+export async function subscribeFactoryAuth(callback) {
+  const { auth } = await initFirebase();
+  return onAuthStateChanged(auth, (user) => {
+    callback(user);
+  });
+}
+
+export async function signInFactoryAdmin() {
+  const { auth, googleProvider } = await initFirebase();
+  const res = await signInWithPopup(auth, googleProvider);
+  return res.user;
+}
+
+export async function signOutFactoryAdmin() {
+  const { auth } = await initFirebase();
+  await signOut(auth);
+}
+
+export async function listFactoryOrders() {
+  const { db, auth } = await initFirebase();
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('AUTH_REQUIRED');
+  }
+  const path = 'orders';
+  try {
+    const q = query(collection(db, 'orders'), orderBy('createdAt', 'desc'), limit(100));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        ...data,
+        id: data.id || d.id,
+        createdAt: timestampToIso(data.createdAt),
+        updatedAt: timestampToIso(data.updatedAt)
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path, auth);
+  }
+}
+
+export async function updateFactoryOrder(orderId, patch) {
+  const { db, auth } = await initFirebase();
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('AUTH_REQUIRED');
+  }
+  const updates = { updatedAt: serverTimestamp() };
+  if (typeof patch.status === 'string') {
+    updates.status = patch.status.trim();
+  }
+  if (typeof patch.factoryNotes === 'string') {
+    updates.factoryNotes = patch.factoryNotes.trim().slice(0, 500);
+  }
+
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'orders', orderId), updates);
+  batch.update(doc(db, 'orderTrackings', orderId), updates);
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `orders/${orderId}`, auth);
+  }
+}
+
+export async function deleteFactoryOrder(orderId) {
+  const { db, auth } = await initFirebase();
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('AUTH_REQUIRED');
+  }
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'orders', orderId));
+  batch.delete(doc(db, 'orderTrackings', orderId));
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `orders/${orderId}`, auth);
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.LuxuryFirebase = {
+    initFirebase,
+    createCloudOrder,
+    lookupCloudOrder,
+    subscribeFactoryAuth,
+    signInFactoryAdmin,
+    signOutFactoryAdmin,
+    listFactoryOrders,
+    updateFactoryOrder,
+    deleteFactoryOrder
+  };
+  initFirebase().catch((err) => {
+    console.error('Firebase init error:', err);
+  });
+}

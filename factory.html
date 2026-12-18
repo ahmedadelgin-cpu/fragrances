@@ -157,6 +157,17 @@
       </div>
     </div>
 
+    <!-- Cloud Database Auth Banner -->
+    <div id="cloud-auth-banner" class="hidden bg-sky-50 border border-sky-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <p id="cloud-auth-title" class="text-sm font-bold text-sky-950">ربط حساب المصنع بقاعدة البيانات السحابية</p>
+        <p id="cloud-auth-desc" class="text-xs text-sky-800">للاطلاع على جميع طلبات العملاء الواردة من أي جهاز وتحديث مراحل التصنيع، سجّل الدخول بحساب الإدارة المعتمد.</p>
+      </div>
+      <button id="cloud-google-signin-btn" type="button" class="px-5 py-2.5 text-xs font-bold bg-sky-700 hover:bg-sky-800 text-white rounded-xl whitespace-nowrap shrink-0 transition-colors">
+        تسجيل الدخول بحساب الإدارة (Google)
+      </button>
+    </div>
+
     <!-- Header & 4-Column KPI Strip -->
     <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
       <div class="p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -425,9 +436,24 @@
       return factoryToken ? { 'Authorization': `Bearer ${factoryToken}` } : {};
     }
 
+    let fbMod = null;
+    let authUnsub = null;
+    let currentCloudUser = null;
+
+    async function ensureFb() {
+      if (!fbMod) {
+        fbMod = await import('./firebase-orders.js');
+      }
+      return fbMod;
+    }
+
     function lockFactoryUI() {
       factoryToken = null;
       orders = [];
+      if (authUnsub) {
+        authUnsub();
+        authUnsub = null;
+      }
       document.getElementById('factory-workspace').classList.add('hidden');
       document.getElementById('factory-logout-btn').classList.add('hidden');
       document.getElementById('factory-auth-gate').classList.remove('hidden');
@@ -440,18 +466,14 @@
       document.getElementById('factory-workspace').classList.remove('hidden');
       document.getElementById('factory-logout-btn').classList.remove('hidden');
 
-      await fetchOrders();
-
-      const params = new URLSearchParams(window.location.search);
-      const newOrderId = params.get('newOrder');
-      if (newOrderId && orders.some((o) => o.id === newOrderId)) {
-        const banner = document.getElementById('new-order-banner');
-        document.getElementById('new-order-banner-text').textContent =
-          `وصل الطلب رقم ${newOrderId} من المتجر بكامل التفاصيل وهو جاهز الآن للتصنيع والتجهيز بالمصنع.`;
-        banner.classList.remove('hidden');
-        document.getElementById('open-new-order-btn').onclick = () => openWorkOrder(newOrderId);
-        document.getElementById('dismiss-new-order-btn').onclick = () => banner.classList.add('hidden');
-        openWorkOrder(newOrderId);
+      const fb = await ensureFb();
+      if (!authUnsub) {
+        authUnsub = await fb.subscribeFactoryAuth(async (user) => {
+          currentCloudUser = user;
+          await fetchOrders();
+        });
+      } else {
+        await fetchOrders();
       }
     }
 
@@ -496,21 +518,41 @@
 
     async function fetchOrders() {
       if (!factoryToken) return;
-      document.getElementById('orders-loading').classList.remove('hidden');
+      const cloudBanner = document.getElementById('cloud-auth-banner');
+      const cloudTitle = document.getElementById('cloud-auth-title');
+      const cloudDesc = document.getElementById('cloud-auth-desc');
+      const loadingEl = document.getElementById('orders-loading');
+      loadingEl.classList.remove('hidden');
+
       try {
-        const res = await fetch('/api/orders', { headers: authHeaders() });
-        if (res.status === 401) {
-          lockFactoryUI();
-          return;
+        const fb = await ensureFb();
+        orders = await fb.listFactoryOrders();
+        cloudBanner.classList.add('hidden');
+
+        const params = new URLSearchParams(window.location.search);
+        const newOrderId = params.get('newOrder');
+        if (newOrderId && orders.some((o) => o.id === newOrderId)) {
+          const banner = document.getElementById('new-order-banner');
+          document.getElementById('new-order-banner-text').textContent =
+            `وصل الطلب رقم ${newOrderId} من المتجر بكامل التفاصيل وهو جاهز الآن للتصنيع والتجهيز بالمصنع.`;
+          banner.classList.remove('hidden');
+          document.getElementById('open-new-order-btn').onclick = () => openWorkOrder(newOrderId);
+          document.getElementById('dismiss-new-order-btn').onclick = () => banner.classList.add('hidden');
         }
-        if (res.ok) {
-          const data = await res.json();
-          orders = Array.isArray(data.orders) ? data.orders : [];
-        }
-      } catch {
+      } catch (err) {
         orders = [];
+        const msg = err && err.message ? err.message : '';
+        if (msg === 'AUTH_REQUIRED' || !currentCloudUser) {
+          cloudTitle.textContent = 'ربط حساب المصنع بقاعدة البيانات السحابية';
+          cloudDesc.textContent = 'يرجى تسجيل الدخول بحساب Google المعتمد لعرض جميع الطلبات الواردة من كل الأجهزة.';
+        } else {
+          cloudTitle.textContent = 'حساب Google الحالي غير مخول للوصول لطلبات المصنع';
+          cloudDesc.textContent = `الحساب الحالي (${currentCloudUser.email || ''}) لا يملك صلاحية الإدارة. يرجى تسجيل الدخول بالحساب المعتمد.`;
+        }
+        cloudBanner.classList.remove('hidden');
       }
-      document.getElementById('orders-loading').classList.add('hidden');
+
+      loadingEl.classList.add('hidden');
       renderKPIs();
       renderTable();
     }
@@ -644,26 +686,17 @@
 
     async function updateOrder(id, patch) {
       if (!factoryToken) return;
-      const res = await fetch(`/api/orders/${encodeURIComponent(id)}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...authHeaders()
-        },
-        body: JSON.stringify(patch)
-      });
-      if (res.status === 401) {
-        lockFactoryUI();
-        return;
-      }
-      if (res.ok) {
-        const data = await res.json();
+      try {
+        const fb = await ensureFb();
+        await fb.updateFactoryOrder(id, patch);
         const idx = orders.findIndex((o) => o.id === id);
-        if (idx !== -1 && data.order) {
-          orders[idx] = data.order;
+        if (idx !== -1) {
+          orders[idx] = { ...orders[idx], ...patch, updatedAt: new Date().toISOString() };
         }
         renderKPIs();
         renderTable();
+      } catch (err) {
+        console.error('Update order error:', err);
       }
     }
 
@@ -878,6 +911,15 @@
       setTimeout(() => {
         document.getElementById('wo-save-notes-btn').textContent = 'حفظ';
       }, 1400);
+    });
+
+    document.getElementById('cloud-google-signin-btn').addEventListener('click', async () => {
+      try {
+        const fb = await ensureFb();
+        await fb.signInFactoryAdmin();
+      } catch (err) {
+        console.error('Google Sign-In error:', err);
+      }
     });
 
     document.getElementById('auth-retry-btn').addEventListener('click', initAuthGate);

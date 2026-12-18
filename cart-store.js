@@ -1,5 +1,12 @@
 (function () {
   const CART_KEY = 'luxury_scent_cart_v1';
+  let fbModulePromise = null;
+  function getFirebaseModule() {
+    if (!fbModulePromise) {
+      fbModulePromise = import('./firebase-orders.js');
+    }
+    return fbModulePromise;
+  }
 
   function escapeHtml(val) {
     return String(val ?? '')
@@ -457,21 +464,15 @@
       };
 
       let createdOrder = null;
-      let serverError = 'تعذر إرسال الطلب إلى الخادم. يرجى المحاولة مرة أخرى.';
+      let serverError = 'تعذر حفظ الطلب في قاعدة البيانات السحابية. يرجى المحاولة مرة أخرى.';
       try {
-        const res = await fetch('/api/orders', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const contentType = res.headers.get('content-type') || '';
-        const data = contentType.includes('application/json') ? await res.json() : null;
-        if (res.ok && data && data.order) {
-          createdOrder = data.order;
-        } else if (data && data.error) {
-          serverError = data.error;
+        const fb = await getFirebaseModule();
+        createdOrder = await fb.createCloudOrder(payload);
+      } catch (err) {
+        if (err && err.message && !err.message.startsWith('{')) {
+          serverError = err.message;
         }
-      } catch { /* handled below */ }
+      }
 
       if (!createdOrder) {
         errBox.textContent = serverError;
@@ -639,21 +640,15 @@
       let matches = [];
       let failed = false;
       try {
-        const res = await fetch(`/api/orders/lookup?q=${encodeURIComponent(q)}`);
-        const contentType = res.headers.get('content-type') || '';
-        if (!res.ok || !contentType.includes('application/json')) {
-          failed = true;
-        } else {
-          const data = await res.json();
-          if (Array.isArray(data.orders)) matches = data.orders;
-        }
+        const fb = await getFirebaseModule();
+        matches = await fb.lookupCloudOrder(q);
       } catch {
         failed = true;
       }
 
       if (failed) {
         resEl.classList.add('hidden');
-        emptyEl.textContent = 'تعذر الاتصال بخادم الطلبات، يرجى المحاولة مرة أخرى.';
+        emptyEl.textContent = 'تعذر الاتصال بقاعدة بيانات الطلبات السحابية، يرجى المحاولة مرة أخرى.';
         emptyEl.classList.remove('hidden');
         return;
       }
@@ -678,6 +673,7 @@
       localStorage.removeItem('luxury_scent_my_orders_v1');
       localStorage.removeItem('luxury_scent_last_order_id');
     } catch { /* ignore */ }
+    getFirebaseModule().catch(() => {});
     injectCartUI();
     wireHeaderCartAndNav();
     wireProductCards();

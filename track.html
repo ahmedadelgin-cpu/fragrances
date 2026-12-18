@@ -395,14 +395,8 @@
       let matches = [];
       let requestFailed = false;
       try {
-        const res = await fetch(`/api/orders/lookup?q=${encodeURIComponent(q)}`);
-        const contentType = res.headers.get('content-type') || '';
-        if (!res.ok || !contentType.includes('application/json')) {
-          requestFailed = true;
-        } else {
-          const data = await res.json();
-          if (Array.isArray(data.orders)) matches = data.orders;
-        }
+        const fb = await import('./firebase-orders.js');
+        matches = await fb.lookupCloudOrder(q);
       } catch {
         requestFailed = true;
       } finally {
@@ -415,8 +409,8 @@
       if (requestFailed) {
         currentOrder = null;
         resultEl.classList.add('hidden');
-        document.getElementById('track-empty-title').textContent = 'تعذر الاتصال بخادم الطلبات';
-        document.getElementById('track-empty-desc').textContent = 'يرجى التأكد من تشغيل الخادم والمحاولة مرة أخرى.';
+        document.getElementById('track-empty-title').textContent = 'تعذر الاتصال بقاعدة البيانات السحابية';
+        document.getElementById('track-empty-desc').textContent = 'يرجى التأكد من اتصال الإنترنت والمحاولة مرة أخرى.';
         emptyEl.classList.remove('hidden');
         return;
       }

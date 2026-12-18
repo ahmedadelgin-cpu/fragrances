@@ -1,0 +1,272 @@
+{
+  "entities": {
+    "Order": {
+      "title": "Order",
+      "description": "Full customer perfume order stored privately for factory fulfillment and management.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique order identifier such as ORD-100001."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the order was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the order was last updated."
+        },
+        "sourcePage": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Storefront page where the order was submitted."
+        },
+        "customerName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Customer full name."
+        },
+        "customerPhone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Customer contact phone number."
+        },
+        "normalizedPhone": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9]+$",
+          "description": "Normalized digits-only phone number for lookup matching."
+        },
+        "customerAddress": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Customer delivery address."
+        },
+        "purchaseType": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Selected purchase category such as retail, wholesale, or gift."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Selected payment method."
+        },
+        "concentration": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Fragrance concentration specification."
+        },
+        "bottleSize": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Requested bottle volume."
+        },
+        "giftWrap": {
+          "type": "boolean",
+          "description": "Whether luxury gift wrapping is requested."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Customer notes for the factory."
+        },
+        "factoryNotes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Factory status notes visible on customer tracking."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "جديد في الانتظار",
+            "قيد التركيب والتصنيع",
+            "جاري التعبئة والتغليف",
+            "جاهز للتسليم",
+            "تم التسليم"
+          ],
+          "description": "Current manufacturing and delivery stage."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of ordered perfume line items."
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Order subtotal in EGP."
+        },
+        "discount": {
+          "type": "number",
+          "description": "Applied wholesale discount in EGP."
+        },
+        "giftFee": {
+          "type": "number",
+          "description": "Gift wrapping fee in EGP."
+        },
+        "total": {
+          "type": "number",
+          "description": "Final order total in EGP."
+        }
+      },
+      "required": [
+        "id",
+        "createdAt",
+        "updatedAt",
+        "sourcePage",
+        "customerName",
+        "customerPhone",
+        "normalizedPhone",
+        "customerAddress",
+        "purchaseType",
+        "paymentMethod",
+        "concentration",
+        "bottleSize",
+        "giftWrap",
+        "notes",
+        "factoryNotes",
+        "status",
+        "items",
+        "subtotal",
+        "discount",
+        "giftFee",
+        "total"
+      ]
+    },
+    "OrderTracking": {
+      "title": "OrderTracking",
+      "description": "Public non-PII order status projection accessible only via exact orderId lookup.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerFirstName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "purchaseType": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "concentration": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "bottleSize": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "جديد في الانتظار",
+            "قيد التركيب والتصنيع",
+            "جاري التعبئة والتغليف",
+            "جاهز للتسليم",
+            "تم التسليم"
+          ]
+        },
+        "factoryNotes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "items": {
+          "type": "array"
+        },
+        "total": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderId",
+        "customerFirstName",
+        "purchaseType",
+        "concentration",
+        "bottleSize",
+        "status",
+        "factoryNotes",
+        "items",
+        "total",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PhoneLookup": {
+      "title": "PhoneLookup",
+      "description": "Deterministic phone-key index mapping normalized phone key to the customer's latest orderId without storing PII.",
+      "type": "object",
+      "properties": {
+        "latestOrderId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "latestOrderId",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized factory administrator record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["factory_admin"]
+        }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/orders/{orderId}": {
+      "schema": {
+        "$ref": "#/entities/Order"
+      },
+      "description": "Private full customer orders managed by factory admins."
+    },
+    "/orderTrackings/{orderId}": {
+      "schema": {
+        "$ref": "#/entities/OrderTracking"
+      },
+      "description": "Public non-PII tracking projections fetched only by exact orderId."
+    },
+    "/phoneLookups/{phoneKey}": {
+      "schema": {
+        "$ref": "#/entities/PhoneLookup"
+      },
+      "description": "Exact-key phone-to-latestOrderId lookup documents without exposing customer PII."
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Factory administrator allowlist documents."
+    }
+  }
+}

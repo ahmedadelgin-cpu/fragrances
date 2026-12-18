@@ -22,8 +22,9 @@ const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toSt
 
 app.use(express.json({ limit: '256kb' }));
 app.use((req, res, next) => {
-  // Block direct static access to server data files
-  if (req.path === '/data' || req.path.startsWith('/data/')) {
+  // Block direct static access to server data, security rules, and internal specs
+  const blocked = ['/firestore.rules', '/security_spec.md', '/firebase-blueprint.json', '/eslint.config.mjs'];
+  if (req.path === '/data' || req.path.startsWith('/data/') || blocked.includes(req.path)) {
     return res.status(404).end();
   }
   next();
