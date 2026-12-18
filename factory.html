@@ -231,10 +231,16 @@
           </select>
         </div>
 
-        <div class="flex items-center gap-2">
+        <form id="factory-search-form" class="flex items-center gap-2 w-full lg:w-auto">
           <label for="search-orders" class="sr-only">بحث</label>
-          <input id="search-orders" type="search" placeholder="ابحث برقم الطلب، العميل، الهاتف، أو العطر..." class="h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg w-full sm:w-80 focus:outline-none focus:ring-2 focus:ring-sky-600">
-        </div>
+          <input id="search-orders" type="search" placeholder="ابحث برقم الطلب، العميل، الهاتف، أو العطر..." class="h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg flex-1 sm:w-72 focus:outline-none focus:ring-2 focus:ring-sky-600">
+          <button type="submit" class="h-10 px-4 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg whitespace-nowrap shrink-0 transition-colors">
+            بحث
+          </button>
+          <button id="clear-search-btn" type="button" class="hidden h-10 px-3 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg whitespace-nowrap shrink-0 transition-colors">
+            مسح
+          </button>
+        </form>
       </div>
 
       <!-- Loading State -->
@@ -264,11 +270,11 @@
 
       <!-- Empty State -->
       <div id="orders-empty" class="hidden py-14 px-6 text-center space-y-3">
-        <p class="text-base font-bold text-slate-800">لا توجد طلبات واردة للمصنع حتى الآن</p>
-        <p class="text-xs text-slate-500 max-w-md mx-auto">
+        <p id="orders-empty-title" class="text-base font-bold text-slate-800">لا توجد طلبات واردة للمصنع حتى الآن</p>
+        <p id="orders-empty-desc" class="text-xs text-slate-500 max-w-md mx-auto">
           عند إضافة عطور إلى السلة وإتمام الشراء من أي صفحة في المتجر، ستظهر تفاصيل الطلب هنا فوراً لبدء التصنيع والتجهيز.
         </p>
-        <a href="index.html" class="inline-flex items-center justify-center min-h-[40px] px-5 py-2 text-xs font-bold bg-sky-700 text-white rounded-lg hover:bg-sky-800">
+        <a id="orders-empty-link" href="index.html" class="inline-flex items-center justify-center min-h-[40px] px-5 py-2 text-xs font-bold bg-sky-700 text-white rounded-lg hover:bg-sky-800">
           الانتقال للمتجر لإنشاء طلب
         </a>
       </div>
@@ -525,20 +531,35 @@
       document.getElementById('kpi-total-value').textContent = formatMoney(totalValue);
     }
 
+    function toAsciiDigits(str) {
+      return String(str || '')
+        .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+        .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+    }
+
     function getFilteredOrders() {
       const status = document.getElementById('filter-status').value;
       const type = document.getElementById('filter-type').value;
-      const q = document.getElementById('search-orders').value.trim().toLowerCase();
+      const rawSearch = toAsciiDigits(document.getElementById('search-orders').value).trim().toLowerCase();
+      const qCleanId = rawSearch.replace(/^#/, '').replace(/\s+/g, '');
+      const qPhoneDigits = rawSearch.replace(/[^\d]/g, '');
 
       return orders.filter((o) => {
         const matchStatus = status === 'all' || o.status === status;
         const matchType = type === 'all' || o.purchaseType === type;
+        if (!rawSearch) return matchStatus && matchType;
+
+        const orderIdStr = toAsciiDigits(o.id).toLowerCase();
+        const orderPhoneDigits = toAsciiDigits(o.customerPhone).replace(/[^\d]/g, '');
         const itemsText = (o.items || []).map((i) => i.name).join(' ').toLowerCase();
-        const matchQ = !q ||
-          String(o.id).toLowerCase().includes(q) ||
-          String(o.customerName).toLowerCase().includes(q) ||
-          String(o.customerPhone).toLowerCase().includes(q) ||
-          itemsText.includes(q);
+
+        const matchQ =
+          orderIdStr.includes(qCleanId) ||
+          String(o.customerName || '').toLowerCase().includes(rawSearch) ||
+          toAsciiDigits(o.customerPhone).toLowerCase().includes(rawSearch) ||
+          (qPhoneDigits.length >= 4 && orderPhoneDigits.includes(qPhoneDigits)) ||
+          itemsText.includes(rawSearch);
+
         return matchStatus && matchType && matchQ;
       });
     }
@@ -548,9 +569,27 @@
       const wrap = document.getElementById('orders-table-wrap');
       const empty = document.getElementById('orders-empty');
       const tbody = document.getElementById('orders-tbody');
+      const clearBtn = document.getElementById('clear-search-btn');
+      const hasQuery = Boolean(document.getElementById('search-orders').value.trim());
+
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !hasQuery);
+      }
 
       if (filtered.length === 0) {
         wrap.classList.add('hidden');
+        const emptyTitle = document.getElementById('orders-empty-title');
+        const emptyDesc = document.getElementById('orders-empty-desc');
+        const emptyLink = document.getElementById('orders-empty-link');
+        if (orders.length > 0) {
+          emptyTitle.textContent = 'لا توجد طلبات مطابقة لنتيجة البحث';
+          emptyDesc.textContent = 'تأكد من رقم الطلب أو الاسم أو الهاتف، أو امسح البحث لعرض جميع الطلبات.';
+          emptyLink.classList.add('hidden');
+        } else {
+          emptyTitle.textContent = 'لا توجد طلبات واردة للمصنع حتى الآن';
+          emptyDesc.textContent = 'عند إضافة عطور إلى السلة وإتمام الشراء من أي صفحة في المتجر، ستظهر تفاصيل الطلب هنا فوراً لبدء التصنيع والتجهيز.';
+          emptyLink.classList.remove('hidden');
+        }
         empty.classList.remove('hidden');
         return;
       }
@@ -796,6 +835,14 @@
     document.getElementById('filter-status').addEventListener('change', renderTable);
     document.getElementById('filter-type').addEventListener('change', renderTable);
     document.getElementById('search-orders').addEventListener('input', renderTable);
+    document.getElementById('factory-search-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      renderTable();
+    });
+    document.getElementById('clear-search-btn').addEventListener('click', () => {
+      document.getElementById('search-orders').value = '';
+      renderTable();
+    });
     document.getElementById('refresh-orders-btn').addEventListener('click', fetchOrders);
     document.getElementById('export-csv-btn').addEventListener('click', exportCSV);
 

@@ -457,26 +457,28 @@
       };
 
       let createdOrder = null;
+      let serverError = 'تعذر إرسال الطلب إلى الخادم. يرجى المحاولة مرة أخرى.';
       try {
         const res = await fetch('/api/orders', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        if (res.ok) {
-          const data = await res.json();
+        const contentType = res.headers.get('content-type') || '';
+        const data = contentType.includes('application/json') ? await res.json() : null;
+        if (res.ok && data && data.order) {
           createdOrder = data.order;
+        } else if (data && data.error) {
+          serverError = data.error;
         }
-      } catch { /* fallback below */ }
+      } catch { /* handled below */ }
 
       if (!createdOrder) {
-        createdOrder = {
-          ...payload,
-          id: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
-          createdAt: new Date().toISOString(),
-          status: 'جديد في الانتظار',
-          factoryNotes: ''
-        };
+        errBox.textContent = serverError;
+        errBox.classList.remove('hidden');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'تأكيد وإرسال الطلب للمصنع';
+        return;
       }
 
       saveCart([]);
@@ -617,23 +619,48 @@
       document.getElementById('ht-total').textContent = `الإجمالي: ${formatMoney(order.total)}`;
     }
 
+    function toAsciiDigits(str) {
+      return String(str || '')
+        .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+        .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+    }
+
     async function lookupOrder(query) {
-      const q = String(query || '').trim();
+      const q = toAsciiDigits(query).trim();
       const emptyEl = document.getElementById('home-track-empty');
       const resEl = document.getElementById('home-track-result');
-      if (!q) return;
+      if (!q) {
+        resEl.classList.add('hidden');
+        emptyEl.textContent = 'أدخل رقم الطلب أو رقم الهاتف للمتابعة.';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
 
       let matches = [];
+      let failed = false;
       try {
         const res = await fetch(`/api/orders/lookup?q=${encodeURIComponent(q)}`);
-        if (res.ok) {
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          failed = true;
+        } else {
           const data = await res.json();
           if (Array.isArray(data.orders)) matches = data.orders;
         }
-      } catch { /* ignore */ }
+      } catch {
+        failed = true;
+      }
+
+      if (failed) {
+        resEl.classList.add('hidden');
+        emptyEl.textContent = 'تعذر الاتصال بخادم الطلبات، يرجى المحاولة مرة أخرى.';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
 
       if (matches.length === 0) {
         resEl.classList.add('hidden');
+        emptyEl.textContent = 'لم يتم العثور على طلب مطابق. تأكد من رقم الطلب أو رقم الهاتف.';
         emptyEl.classList.remove('hidden');
         return;
       }

@@ -149,8 +149,21 @@ function sanitizeImageUrl(url) {
   return '';
 }
 
+function toAsciiDigits(str) {
+  return String(str || '')
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
 function normalizePhone(phone) {
-  return String(phone || '').replace(/[\s\-()]/g, '').toLowerCase();
+  let digits = toAsciiDigits(phone).replace(/[^\d]/g, '');
+  if (digits.startsWith('0020')) digits = '0' + digits.slice(4);
+  else if (digits.startsWith('20') && digits.length >= 11) digits = '0' + digits.slice(2);
+  return digits;
+}
+
+function normalizeOrderId(val) {
+  return toAsciiDigits(val).trim().replace(/^#/, '').replace(/\s+/g, '').toLowerCase();
 }
 
 // Factory Auth Routes
@@ -236,15 +249,27 @@ app.delete('/api/orders/:id', requireFactoryAuth, (req, res) => {
 
 // Customer Tracking Lookup (exact Order ID or exact Phone match)
 app.get('/api/orders/lookup', (req, res) => {
-  const rawQ = String(req.query.q || '').trim();
+  const rawQ = toAsciiDigits(req.query.q || '').trim();
   if (!rawQ) {
     return res.json({ orders: [] });
   }
-  const qLower = rawQ.toLowerCase();
+  const qNormId = normalizeOrderId(rawQ);
   const qPhone = normalizePhone(rawQ);
+  const qDigitsOnly = qNormId.replace(/[^\d]/g, '');
   const orders = readOrders().filter((o) => {
-    const idMatch = String(o.id).toLowerCase() === qLower;
-    const phoneMatch = qPhone.length >= 6 && normalizePhone(o.customerPhone) === qPhone;
+    const orderNormId = normalizeOrderId(o.id);
+    const orderDigitsOnly = orderNormId.replace(/[^\d]/g, '');
+    const idMatch =
+      orderNormId === qNormId ||
+      (qDigitsOnly.length >= 3 && qNormId === qDigitsOnly && orderDigitsOnly === qDigitsOnly);
+
+    const orderPhone = normalizePhone(o.customerPhone);
+    const phoneMatch =
+      qPhone.length >= 6 &&
+      (orderPhone === qPhone ||
+        (orderPhone.startsWith('0') && orderPhone.slice(1) === qPhone) ||
+        (qPhone.startsWith('0') && qPhone.slice(1) === orderPhone));
+
     return idMatch || phoneMatch;
   });
   res.json({ orders });

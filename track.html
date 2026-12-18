@@ -110,12 +110,6 @@
       </a>
     </section>
 
-    <!-- Multiple Matches Picker -->
-    <section id="multi-orders-wrap" class="no-print hidden bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
-      <p class="text-xs font-bold text-slate-600">تم العثور على أكثر من طلب لهذا الرقم — اختر الطلب لعرض تفاصيله:</p>
-      <div id="multi-orders-list" class="flex flex-wrap gap-2"></div>
-    </section>
-
     <!-- Active Tracked Order Result -->
     <section id="track-result" class="hidden space-y-6">
 
@@ -247,7 +241,12 @@
     ];
 
     let currentOrder = null;
-    let lastMatchedOrders = [];
+
+    function toAsciiDigits(str) {
+      return String(str || '')
+        .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+        .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+    }
 
     function escapeHtml(val) {
       return String(val ?? '')
@@ -376,60 +375,70 @@
     }
 
     async function searchOrder(query) {
-      const q = String(query || '').trim();
-
-      const multiWrap = document.getElementById('multi-orders-wrap');
-      multiWrap.classList.add('hidden');
+      const q = toAsciiDigits(query).trim();
+      const emptyEl = document.getElementById('track-empty');
+      const resultEl = document.getElementById('track-result');
+      const submitBtn = document.querySelector('#track-search-form button[type="submit"]');
 
       if (!q) {
-        document.getElementById('track-result').classList.add('hidden');
+        currentOrder = null;
+        resultEl.classList.add('hidden');
         document.getElementById('track-empty-title').textContent = 'أدخل رقم الطلب أو الهاتف للمتابعة';
         document.getElementById('track-empty-desc').textContent = 'يمكنك البحث برقم الطلب مثل ORD-1001 أو رقم الهاتف المسجل عند إتمام الشراء.';
-        document.getElementById('track-empty').classList.remove('hidden');
+        emptyEl.classList.remove('hidden');
         return;
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'جاري البحث...';
       }
 
       let matches = [];
+      let requestFailed = false;
       try {
         const res = await fetch(`/api/orders/lookup?q=${encodeURIComponent(q)}`);
-        if (res.ok) {
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          requestFailed = true;
+        } else {
           const data = await res.json();
           if (Array.isArray(data.orders)) matches = data.orders;
         }
-      } catch { /* ignore */ }
+      } catch {
+        requestFailed = true;
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'بحث عن الطلب';
+        }
+      }
 
-      lastMatchedOrders = matches;
-
-      if (matches.length === 0) {
-        document.getElementById('track-result').classList.add('hidden');
-        document.getElementById('track-empty-title').textContent = `لم يتم العثور على طلب مطابق للبحث «${q}»`;
-        document.getElementById('track-empty-desc').textContent = 'تأكد من رقم الطلب أو رقم الهاتف، أو تصفح المتجر لإجراء طلب جديد.';
-        document.getElementById('track-empty').classList.remove('hidden');
+      if (requestFailed) {
+        currentOrder = null;
+        resultEl.classList.add('hidden');
+        document.getElementById('track-empty-title').textContent = 'تعذر الاتصال بخادم الطلبات';
+        document.getElementById('track-empty-desc').textContent = 'يرجى التأكد من تشغيل الخادم والمحاولة مرة أخرى.';
+        emptyEl.classList.remove('hidden');
         return;
       }
 
-      if (matches.length > 1) {
-        multiWrap.classList.remove('hidden');
-        document.getElementById('multi-orders-list').innerHTML = matches.map((m) => `
-          <button type="button" data-pick-order="${escapeHtml(m.id)}" class="px-3 py-2 text-xs font-mono font-bold bg-slate-100 hover:bg-sky-50 border border-slate-200 rounded-lg">
-            ${escapeHtml(m.id)} · ${formatMoney(m.total)} · ${escapeHtml(m.status)}
-          </button>
-        `).join('');
+      if (matches.length === 0) {
+        currentOrder = null;
+        resultEl.classList.add('hidden');
+        document.getElementById('track-empty-title').textContent = `لم يتم العثور على طلب مطابق للبحث «${q}»`;
+        document.getElementById('track-empty-desc').textContent = 'تأكد من رقم الطلب أو رقم الهاتف، أو تصفح المتجر لإجراء طلب جديد.';
+        emptyEl.classList.remove('hidden');
+        return;
       }
 
+      // Show ONLY the searched order
       renderOrderResult(matches[0]);
     }
 
     document.getElementById('track-search-form').addEventListener('submit', (e) => {
       e.preventDefault();
       searchOrder(document.getElementById('track-input').value);
-    });
-
-    document.getElementById('multi-orders-list').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-pick-order]');
-      if (!btn) return;
-      const found = lastMatchedOrders.find((o) => o.id === btn.dataset.pickOrder);
-      if (found) renderOrderResult(found);
     });
 
     document.getElementById('refresh-status-btn').addEventListener('click', async () => {
@@ -464,8 +473,6 @@
       if (orderParam) {
         document.getElementById('track-input').value = orderParam;
         await searchOrder(orderParam);
-      } else {
-        await searchOrder('');
       }
     })();
   </script>
