@@ -248,9 +248,6 @@
         <a href="track.html" class="hidden sm:inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-900 text-xs font-bold px-4 py-3 rounded-full shadow-lg border border-slate-300 transition-colors">
           <span>متابعة الطلب</span>
         </a>
-        <a href="factory.html" class="hidden sm:inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-3 rounded-full shadow-lg border border-slate-700 transition-colors">
-          <span>بوابة المصنع</span>
-        </a>
         <button id="ls-floating-cart-btn" type="button" class="inline-flex items-center gap-2.5 bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold px-5 py-3 rounded-full shadow-xl border border-sky-500 transition-transform active:scale-95">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
           <span>السلة (<span id="ls-floating-count">0</span>)</span>
