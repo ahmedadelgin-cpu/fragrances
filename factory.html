@@ -73,7 +73,10 @@
         <a href="factory.html" aria-current="page" class="text-slate-900 font-bold underline underline-offset-8 decoration-2 decoration-sky-700 py-1 whitespace-nowrap shrink-0">بوابة المصنع</a>
       </nav>
 
-      <div class="flex items-center gap-3 shrink-0">
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="factory-logout-btn" type="button" class="hidden min-h-[40px] px-4 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg whitespace-nowrap shrink-0 transition-colors">
+          قفل الصفحة
+        </button>
         <a href="index.html" class="inline-flex items-center justify-center min-h-[40px] px-4 py-2 text-xs sm:text-sm font-bold text-white bg-sky-700 hover:bg-sky-800 rounded-lg whitespace-nowrap shrink-0 transition-colors">
           العودة للمتجر
         </a>
@@ -81,7 +84,56 @@
     </div>
   </header>
 
-  <main class="no-print flex-1 max-w-[1320px] w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+  <!-- Factory Password Gate -->
+  <section id="factory-auth-gate" class="no-print flex-1 flex items-center justify-center px-4 py-12">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 sm:p-8 space-y-6 shadow-sm">
+      <div class="space-y-2">
+        <p class="text-xs font-bold text-sky-800">منطقة محمية — إدارة المصنع</p>
+        <h1 id="auth-gate-title" class="font-display text-2xl font-bold text-slate-900">
+          تسجيل الدخول لبوابة المصنع
+        </h1>
+        <p id="auth-gate-desc" class="text-sm text-slate-600">
+          أدخل كلمة مرور المصنع للاطلاع على طلبات العملاء وإدارة مراحل التصنيع والتشغيل.
+        </p>
+      </div>
+
+      <!-- Loading Auth Status -->
+      <div id="auth-loading" class="py-6 text-center text-sm text-slate-500">
+        جاري التحقق من حالة الأمان...
+      </div>
+
+      <!-- First-Run Admin Password Claim Form -->
+      <form id="factory-setup-form" class="hidden space-y-4" novalidate>
+        <div>
+          <label for="setup-password" class="block text-xs font-bold text-slate-700 mb-1">اختر كلمة مرور جديدة للمصنع (4 أحرف فأكثر)</label>
+          <input id="setup-password" type="password" required minlength="4" autocomplete="new-password" placeholder="••••••••" class="w-full h-11 px-3 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600">
+        </div>
+        <div>
+          <label for="setup-password-confirm" class="block text-xs font-bold text-slate-700 mb-1">تأكيد كلمة المرور</label>
+          <input id="setup-password-confirm" type="password" required minlength="4" autocomplete="new-password" placeholder="••••••••" class="w-full h-11 px-3 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600">
+        </div>
+        <div id="setup-error" role="alert" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+        <button type="submit" class="w-full min-h-[44px] py-3 px-5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold rounded-xl transition-colors">
+          حفظ كلمة المرور وفتح بوابة المصنع
+        </button>
+      </form>
+
+      <!-- Standard Login Form -->
+      <form id="factory-login-form" class="hidden space-y-4" novalidate>
+        <div>
+          <label for="login-password" class="block text-xs font-bold text-slate-700 mb-1">كلمة مرور المصنع</label>
+          <input id="login-password" type="password" required autocomplete="current-password" placeholder="أدخل كلمة المرور..." class="w-full h-11 px-3 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600">
+        </div>
+        <div id="login-error" role="alert" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+        <button type="submit" class="w-full min-h-[44px] py-3 px-5 bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold rounded-xl transition-colors">
+          دخول إلى لوحة المصنع
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Main Protected Factory Workspace -->
+  <main id="factory-workspace" class="hidden no-print flex-1 max-w-[1320px] w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
 
     <!-- New Order Arrival Notification -->
     <div id="new-order-banner" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -108,9 +160,9 @@
             <span aria-hidden="true">·</span>
             <span>تحديث مباشر مع صفحات المتجر</span>
           </div>
-          <h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900">
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900">
             لوحة طلبات المصنع والتفاصيل التشغيلية
-          </h1>
+          </h2>
           <p class="text-sm text-slate-600 max-w-2xl">
             تصل إلى هذه الصفحة جميع عمليات الشراء بمختلف أنواعها فور إتمامها من السلة في أي صفحة بالمتجر، شاملةً مواصفات التركيز والأحجام وبيانات العملاء.
           </p>
@@ -239,7 +291,6 @@
           </div>
         </div>
 
-        <!-- Customer + Purchase + Formulation Details -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs bg-slate-50 border border-slate-200 rounded-xl p-4">
           <div class="space-y-1">
             <p class="text-slate-500 font-bold">بيانات العميل</p>
@@ -261,13 +312,11 @@
           </div>
         </div>
 
-        <!-- Customer Notes -->
         <div id="wo-notes-box" class="hidden border border-amber-200 bg-amber-50/70 rounded-xl p-3.5 text-xs text-amber-950">
           <span class="font-bold">ملاحظات العميل للتصنيع: </span>
           <span id="wo-notes"></span>
         </div>
 
-        <!-- Items Table -->
         <div class="overflow-x-auto">
           <table class="w-full text-right border-collapse text-sm">
             <thead>
@@ -279,13 +328,10 @@
                 <th class="py-2.5 text-left">الإجمالي</th>
               </tr>
             </thead>
-            <tbody id="wo-items-tbody" class="divide-y divide-slate-100">
-              <!-- Populated by JS -->
-            </tbody>
+            <tbody id="wo-items-tbody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
 
-        <!-- Financial Summary -->
         <div class="border-t border-slate-200 pt-4 space-y-1.5 text-sm">
           <div class="flex justify-between text-slate-600">
             <span>المجموع الفرعي</span>
@@ -305,7 +351,6 @@
           </div>
         </div>
 
-        <!-- Factory Technician Notes -->
         <div class="no-print border-t border-slate-200 pt-4 space-y-2">
           <label for="wo-factory-notes" class="block text-xs font-bold text-slate-700">ملاحظات مسؤول المصنع</label>
           <div class="flex gap-2">
@@ -318,9 +363,27 @@
   </div>
 
   <script>
-    const BACKUP_KEY = 'luxury_scent_factory_orders_v1';
+    // Token stored strictly in JS memory (never localStorage or sessionStorage)
+    let factoryToken = null;
     let orders = [];
     let currentModalOrderId = null;
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeImageUrl(url) {
+      const s = String(url || '').trim();
+      if (!s) return '';
+      if (s.startsWith('photo/') && !s.includes('..')) return escapeHtml(s);
+      if (/^https?:\/\//i.test(s)) return escapeHtml(s);
+      return '';
+    }
 
     function formatMoney(n) {
       return Number(n || 0).toLocaleString('en-US') + ' ج.م';
@@ -329,7 +392,7 @@
     function formatDate(iso) {
       if (!iso) return '—';
       const d = new Date(iso);
-      if (Number.isNaN(d.getTime())) return iso;
+      if (Number.isNaN(d.getTime())) return String(iso);
       return d.toLocaleString('ar-EG', {
         year: 'numeric',
         month: '2-digit',
@@ -346,36 +409,86 @@
       return 'bg-slate-100 text-slate-800 border-slate-300';
     }
 
-    async function fetchOrders() {
-      let apiOrders = [];
+    function authHeaders() {
+      return factoryToken ? { 'Authorization': `Bearer ${factoryToken}` } : {};
+    }
+
+    function lockFactoryUI() {
+      factoryToken = null;
+      orders = [];
+      document.getElementById('factory-workspace').classList.add('hidden');
+      document.getElementById('factory-logout-btn').classList.add('hidden');
+      document.getElementById('factory-auth-gate').classList.remove('hidden');
+      initAuthGate();
+    }
+
+    async function unlockFactoryUI(token) {
+      factoryToken = token;
+      document.getElementById('factory-auth-gate').classList.add('hidden');
+      document.getElementById('factory-workspace').classList.remove('hidden');
+      document.getElementById('factory-logout-btn').classList.remove('hidden');
+
+      await fetchOrders();
+
+      const params = new URLSearchParams(window.location.search);
+      const newOrderId = params.get('newOrder');
+      if (newOrderId && orders.some((o) => o.id === newOrderId)) {
+        const banner = document.getElementById('new-order-banner');
+        document.getElementById('new-order-banner-text').textContent =
+          `وصل الطلب رقم ${newOrderId} من المتجر بكامل التفاصيل وهو جاهز الآن للتصنيع والتجهيز بالمصنع.`;
+        banner.classList.remove('hidden');
+        document.getElementById('open-new-order-btn').onclick = () => openWorkOrder(newOrderId);
+        document.getElementById('dismiss-new-order-btn').onclick = () => banner.classList.add('hidden');
+        openWorkOrder(newOrderId);
+      }
+    }
+
+    async function initAuthGate() {
+      const loadingEl = document.getElementById('auth-loading');
+      const setupForm = document.getElementById('factory-setup-form');
+      const loginForm = document.getElementById('factory-login-form');
+      const titleEl = document.getElementById('auth-gate-title');
+      const descEl = document.getElementById('auth-gate-desc');
+
+      loadingEl.classList.remove('hidden');
+      setupForm.classList.add('hidden');
+      loginForm.classList.add('hidden');
+
       try {
-        const res = await fetch('/api/orders');
+        const res = await fetch('/api/factory/status', { headers: authHeaders() });
+        const data = await res.json();
+        loadingEl.classList.add('hidden');
+
+        if (!data.configured) {
+          titleEl.textContent = 'إعداد كلمة مرور المصنع لأول مرة';
+          descEl.textContent = 'لم يتم تعيين كلمة مرور لبوابة المصنع بعد. قم بتعيين كلمة مرور خاصة بالإدارة لحماية بيانات العملاء وأوامر التصنيع.';
+          setupForm.classList.remove('hidden');
+        } else {
+          titleEl.textContent = 'تسجيل الدخول لبوابة المصنع';
+          descEl.textContent = 'أدخل كلمة مرور المصنع للاطلاع على طلبات العملاء وإدارة مراحل التصنيع والتشغيل.';
+          loginForm.classList.remove('hidden');
+        }
+      } catch {
+        loadingEl.textContent = 'تعذر الاتصال بالخادم، يرجى المحاولة مرة أخرى.';
+      }
+    }
+
+    async function fetchOrders() {
+      if (!factoryToken) return;
+      document.getElementById('orders-loading').classList.remove('hidden');
+      try {
+        const res = await fetch('/api/orders', { headers: authHeaders() });
+        if (res.status === 401) {
+          lockFactoryUI();
+          return;
+        }
         if (res.ok) {
           const data = await res.json();
-          if (Array.isArray(data.orders)) apiOrders = data.orders;
+          orders = Array.isArray(data.orders) ? data.orders : [];
         }
-      } catch { /* fallback */ }
-
-      let localBackup = [];
-      try {
-        const raw = localStorage.getItem(BACKUP_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) localBackup = parsed;
-        }
-      } catch { /* ignore */ }
-
-      // Merge server orders with any local backup orders
-      const mergedMap = new Map();
-      apiOrders.forEach((o) => mergedMap.set(o.id, o));
-      localBackup.forEach((o) => {
-        if (!mergedMap.has(o.id)) mergedMap.set(o.id, o);
-      });
-
-      orders = Array.from(mergedMap.values()).sort((a, b) => {
-        return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
-      });
-
+      } catch {
+        orders = [];
+      }
       document.getElementById('orders-loading').classList.add('hidden');
       renderKPIs();
       renderTable();
@@ -429,34 +542,35 @@
       wrap.classList.remove('hidden');
 
       tbody.innerHTML = filtered.map((o) => {
-        const itemsSummary = (o.items || []).map((i) => `${i.name} (×${i.qty})`).join('، ');
+        const itemsSummary = (o.items || []).map((i) => `${escapeHtml(i.name)} (×${Number(i.qty) || 1})`).join('، ');
         const units = (o.items || []).reduce((s, i) => s + (Number(i.qty) || 1), 0);
+        const safeId = escapeHtml(o.id);
         return `
           <tr class="hover:bg-slate-50/80 transition-colors">
             <td class="py-4 px-4 align-top whitespace-nowrap">
-              <p class="font-mono text-xs font-bold text-slate-900 tabular-nums">${o.id}</p>
-              <p class="text-[11px] text-slate-500 mt-0.5">${o.sourcePage || 'المتجر'}</p>
-              <p class="font-mono text-[11px] text-slate-400 mt-0.5 tabular-nums">${formatDate(o.createdAt)}</p>
+              <p class="font-mono text-xs font-bold text-slate-900 tabular-nums">${safeId}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(o.sourcePage || 'المتجر')}</p>
+              <p class="font-mono text-[11px] text-slate-400 mt-0.5 tabular-nums">${escapeHtml(formatDate(o.createdAt))}</p>
             </td>
             <td class="py-4 px-4 align-top">
-              <p class="font-bold text-slate-900 text-sm whitespace-nowrap">${o.customerName}</p>
-              <p class="font-mono text-xs text-slate-600 tabular-nums" dir="ltr">${o.customerPhone}</p>
-              <p class="text-[11px] text-slate-500 mt-0.5">${o.customerAddress || ''}</p>
+              <p class="font-bold text-slate-900 text-sm whitespace-nowrap">${escapeHtml(o.customerName)}</p>
+              <p class="font-mono text-xs text-slate-600 tabular-nums" dir="ltr">${escapeHtml(o.customerPhone)}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(o.customerAddress || '')}</p>
             </td>
             <td class="py-4 px-4 align-top whitespace-nowrap">
-              <p class="text-xs font-bold text-slate-800">${o.purchaseType}</p>
-              <p class="text-[11px] text-slate-500 mt-0.5">${o.paymentMethod}</p>
+              <p class="text-xs font-bold text-slate-800">${escapeHtml(o.purchaseType)}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(o.paymentMethod)}</p>
             </td>
             <td class="py-4 px-4 align-top max-w-[260px]">
               <p class="text-xs font-medium text-slate-800 truncate" title="${itemsSummary}">${itemsSummary}</p>
-              <p class="text-[11px] text-slate-500 mt-0.5">${units} عبوة · ${o.bottleSize || '100 مل'} · ${o.concentration || '20%'}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">${units} عبوة · ${escapeHtml(o.bottleSize || '100 مل')} · ${escapeHtml(o.concentration || '20%')}</p>
               ${o.giftWrap ? '<p class="text-[11px] text-amber-700 font-medium mt-0.5">شامل تغليف هدايا فاخر</p>' : ''}
             </td>
             <td class="py-4 px-4 align-top font-mono text-sm font-bold text-slate-900 whitespace-nowrap tabular-nums">
               ${formatMoney(o.total)}
             </td>
             <td class="py-4 px-4 align-top whitespace-nowrap">
-              <select aria-label="تغيير مرحلة التصنيع للطلب ${o.id}" data-order-status="${o.id}" class="h-9 px-2.5 text-xs font-bold border rounded-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-600 ${statusClass(o.status)}">
+              <select aria-label="تغيير مرحلة التصنيع للطلب ${safeId}" data-order-status="${safeId}" class="h-9 px-2.5 text-xs font-bold border rounded-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-600 ${statusClass(o.status)}">
                 <option value="جديد في الانتظار" ${o.status === 'جديد في الانتظار' ? 'selected' : ''}>جديد في الانتظار</option>
                 <option value="قيد التركيب والتصنيع" ${o.status === 'قيد التركيب والتصنيع' ? 'selected' : ''}>قيد التركيب والتصنيع</option>
                 <option value="جاري التعبئة والتغليف" ${o.status === 'جاري التعبئة والتغليف' ? 'selected' : ''}>جاري التعبئة والتغليف</option>
@@ -465,7 +579,7 @@
               </select>
             </td>
             <td class="py-4 px-4 align-top whitespace-nowrap">
-              <button type="button" data-open-wo="${o.id}" class="px-3.5 py-2 text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 rounded-lg transition-colors">
+              <button type="button" data-open-wo="${safeId}" class="px-3.5 py-2 text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 rounded-lg transition-colors">
                 عرض التفاصيل
               </button>
             </td>
@@ -475,25 +589,28 @@
     }
 
     async function updateOrder(id, patch) {
-      const idx = orders.findIndex((o) => o.id === id);
-      if (idx === -1) return;
-      orders[idx] = { ...orders[idx], ...patch };
-
-      // Update localStorage backup
-      try {
-        localStorage.setItem(BACKUP_KEY, JSON.stringify(orders));
-      } catch { /* ignore */ }
-
-      try {
-        await fetch(`/api/orders/${encodeURIComponent(id)}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(patch)
-        });
-      } catch { /* offline fallback already updated */ }
-
-      renderKPIs();
-      renderTable();
+      if (!factoryToken) return;
+      const res = await fetch(`/api/orders/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders()
+        },
+        body: JSON.stringify(patch)
+      });
+      if (res.status === 401) {
+        lockFactoryUI();
+        return;
+      }
+      if (res.ok) {
+        const data = await res.json();
+        const idx = orders.findIndex((o) => o.id === id);
+        if (idx !== -1 && data.order) {
+          orders[idx] = data.order;
+        }
+        renderKPIs();
+        renderTable();
+      }
     }
 
     function openWorkOrder(orderId) {
@@ -522,20 +639,23 @@
         notesBox.classList.add('hidden');
       }
 
-      document.getElementById('wo-items-tbody').innerHTML = (o.items || []).map((i) => `
-        <tr>
-          <td class="py-3 font-bold text-slate-900">
-            <div class="flex items-center gap-2.5">
-              ${i.image ? `<img src="${i.image}" alt="${i.name}" class="w-9 h-9 rounded-md object-cover border border-slate-200">` : ''}
-              <span>${i.name}</span>
-            </div>
-          </td>
-          <td class="py-3 text-xs text-slate-600">${i.category || 'عام'}</td>
-          <td class="py-3 text-center font-mono font-bold tabular-nums">${i.qty}</td>
-          <td class="py-3 font-mono text-slate-600 tabular-nums">${formatMoney(i.price)}</td>
-          <td class="py-3 text-left font-mono font-bold text-slate-900 tabular-nums">${formatMoney(i.price * i.qty)}</td>
-        </tr>
-      `).join('');
+      document.getElementById('wo-items-tbody').innerHTML = (o.items || []).map((i) => {
+        const img = safeImageUrl(i.image);
+        return `
+          <tr>
+            <td class="py-3 font-bold text-slate-900">
+              <div class="flex items-center gap-2.5">
+                ${img ? `<img src="${img}" alt="${escapeHtml(i.name)}" class="w-9 h-9 rounded-md object-cover border border-slate-200">` : ''}
+                <span>${escapeHtml(i.name)}</span>
+              </div>
+            </td>
+            <td class="py-3 text-xs text-slate-600">${escapeHtml(i.category || 'عام')}</td>
+            <td class="py-3 text-center font-mono font-bold tabular-nums">${Number(i.qty) || 1}</td>
+            <td class="py-3 font-mono text-slate-600 tabular-nums">${formatMoney(i.price)}</td>
+            <td class="py-3 text-left font-mono font-bold text-slate-900 tabular-nums">${formatMoney((Number(i.price) || 0) * (Number(i.qty) || 1))}</td>
+          </tr>
+        `;
+      }).join('');
 
       document.getElementById('wo-subtotal').textContent = formatMoney(o.subtotal);
       const discRow = document.getElementById('wo-discount-row');
@@ -583,7 +703,79 @@
       URL.revokeObjectURL(url);
     }
 
-    // Event bindings
+    // Auth Form Handlers
+    document.getElementById('factory-setup-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('setup-error');
+      errEl.classList.add('hidden');
+      const pw = document.getElementById('setup-password').value;
+      const confirm = document.getElementById('setup-password-confirm').value;
+
+      if (pw.length < 4) {
+        errEl.textContent = 'يجب أن تتكون كلمة المرور من 4 أحرف على الأقل.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (pw !== confirm) {
+        errEl.textContent = 'كلمتا المرور غير متطابقتين.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/factory/setup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: pw })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errEl.textContent = data.error || 'تعذر حفظ كلمة المرور.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        document.getElementById('factory-setup-form').reset();
+        await unlockFactoryUI(data.token);
+      } catch {
+        errEl.textContent = 'حدث خطأ في الاتصال بالخادم.';
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('factory-login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('login-error');
+      errEl.classList.add('hidden');
+      const pw = document.getElementById('login-password').value;
+      if (!pw) {
+        errEl.textContent = 'يرجى إدخال كلمة مرور المصنع.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/factory/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: pw })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errEl.textContent = data.error || 'كلمة المرور غير صحيحة.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        document.getElementById('factory-login-form').reset();
+        await unlockFactoryUI(data.token);
+      } catch {
+        errEl.textContent = 'حدث خطأ في الاتصال بالخادم.';
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('factory-logout-btn').addEventListener('click', lockFactoryUI);
+
+    // Workspace Event Bindings
     document.getElementById('filter-status').addEventListener('change', renderTable);
     document.getElementById('filter-type').addEventListener('change', renderTable);
     document.getElementById('search-orders').addEventListener('input', renderTable);
@@ -626,27 +818,7 @@
       }, 1400);
     });
 
-    // Handle redirect right after checkout
-    const params = new URLSearchParams(window.location.search);
-    const newOrderId = params.get('newOrder');
-
-    fetchOrders().then(() => {
-      if (newOrderId) {
-        const banner = document.getElementById('new-order-banner');
-        const text = document.getElementById('new-order-banner-text');
-        text.textContent = `وصل الطلب رقم ${newOrderId} من المتجر بكامل التفاصيل وهو جاهز الآن للتصنيع والتجهيز بالمصنع.`;
-        banner.classList.remove('hidden');
-
-        document.getElementById('open-new-order-btn').addEventListener('click', () => {
-          openWorkOrder(newOrderId);
-        });
-        document.getElementById('dismiss-new-order-btn').addEventListener('click', () => {
-          banner.classList.add('hidden');
-        });
-
-        openWorkOrder(newOrderId);
-      }
-    });
+    initAuthGate();
   </script>
 </body>
 </html>

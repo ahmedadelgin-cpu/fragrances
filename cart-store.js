@@ -1,6 +1,22 @@
 (function () {
   const CART_KEY = 'luxury_scent_cart_v1';
-  const ORDERS_BACKUP_KEY = 'luxury_scent_factory_orders_v1';
+
+  function escapeHtml(val) {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function safeImageUrl(url) {
+    const s = String(url || '').trim();
+    if (!s) return '';
+    if (s.startsWith('photo/') && !s.includes('..')) return escapeHtml(s);
+    if (/^https?:\/\//i.test(s)) return escapeHtml(s);
+    return '';
+  }
 
   function getPageLabel() {
     const file = decodeURIComponent(window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
@@ -166,26 +182,29 @@
     } else {
       emptyEl.classList.add('hidden');
       formWrap.classList.remove('opacity-60');
-      listEl.innerHTML = cart.map((item, idx) => `
+      listEl.innerHTML = cart.map((item, idx) => {
+        const img = safeImageUrl(item.image);
+        return `
         <div class="flex items-center gap-3 p-3 bg-slate-50 border border-slate-200 rounded-xl">
-          ${item.image
-            ? `<img src="${item.image}" alt="${item.name}" class="w-14 h-14 rounded-lg object-cover border border-slate-200 shrink-0">`
+          ${img
+            ? `<img src="${img}" alt="${escapeHtml(item.name)}" class="w-14 h-14 rounded-lg object-cover border border-slate-200 shrink-0">`
             : `<div class="w-14 h-14 rounded-lg bg-slate-200 flex items-center justify-center text-slate-600 text-lg shrink-0">🧴</div>`}
           <div class="min-w-0 flex-1">
-            <p class="text-sm font-bold text-slate-900 truncate">${item.name}</p>
-            <p class="text-xs text-slate-500">${item.category} · <span class="font-mono">${formatMoney(item.price)}</span></p>
+            <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.name)}</p>
+            <p class="text-xs text-slate-500">${escapeHtml(item.category)} · <span class="font-mono">${formatMoney(item.price)}</span></p>
             <div class="flex items-center gap-2 mt-2">
               <button type="button" data-ls-qty="${idx}" data-delta="-1" class="w-7 h-7 rounded-md bg-white border border-slate-300 text-slate-800 font-bold hover:bg-slate-100">-</button>
-              <span class="w-6 text-center text-xs font-bold font-mono">${item.qty}</span>
+              <span class="w-6 text-center text-xs font-bold font-mono">${Number(item.qty) || 1}</span>
               <button type="button" data-ls-qty="${idx}" data-delta="1" class="w-7 h-7 rounded-md bg-white border border-slate-300 text-slate-800 font-bold hover:bg-slate-100">+</button>
               <button type="button" data-ls-remove="${idx}" class="mr-auto text-xs font-bold text-rose-700 hover:underline">حذف</button>
             </div>
           </div>
           <div class="text-left font-mono text-sm font-bold text-slate-900 shrink-0">
-            ${formatMoney(item.price * item.qty)}
+            ${formatMoney((Number(item.price) || 0) * (Number(item.qty) || 1))}
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     const subEl = document.getElementById('ls-sum-subtotal');
@@ -460,20 +479,6 @@
         };
       }
 
-      // Mirror in localStorage backup as well
-      try {
-        const existing = JSON.parse(localStorage.getItem(ORDERS_BACKUP_KEY) || '[]');
-        const list = Array.isArray(existing) ? existing : [];
-        if (!list.some((o) => o.id === createdOrder.id)) {
-          list.unshift(createdOrder);
-          localStorage.setItem(ORDERS_BACKUP_KEY, JSON.stringify(list));
-        }
-      } catch { /* ignore */ }
-
-      // Save last order ID for customer tracking and redirect to track.html
-      try {
-        localStorage.setItem('luxury_scent_last_order_id', createdOrder.id);
-      } catch { /* ignore */ }
       saveCart([]);
       syncCartBadges();
       window.location.href = `track.html?order=${encodeURIComponent(createdOrder.id)}&new=1`;
@@ -552,10 +557,104 @@
     });
   }
 
+  function wireHomeTracking() {
+    const form = document.getElementById('home-track-form');
+    if (!form) return;
+
+    const STAGES = [
+      { key: 'جديد في الانتظار', label: 'استلام الطلب' },
+      { key: 'قيد التركيب والتصنيع', label: 'التركيب والتصنيع' },
+      { key: 'جاري التعبئة والتغليف', label: 'التعبئة والتغليف' },
+      { key: 'جاهز للتسليم', label: 'جاهز للتسليم' },
+      { key: 'تم التسليم', label: 'تم التسليم' }
+    ];
+
+    function renderOrderCard(order) {
+      const emptyEl = document.getElementById('home-track-empty');
+      const resEl = document.getElementById('home-track-result');
+      emptyEl.classList.add('hidden');
+      resEl.classList.remove('hidden');
+
+      document.getElementById('ht-id').textContent = order.id;
+      document.getElementById('ht-customer').textContent = `${order.customerName} · ${order.purchaseType || ''}`;
+      document.getElementById('ht-status').textContent = order.status;
+      document.getElementById('ht-full-link').href = `track.html?order=${encodeURIComponent(order.id)}`;
+
+      const currentIdx = Math.max(0, STAGES.findIndex((s) => s.key === order.status));
+      document.getElementById('ht-stages').innerHTML = STAGES.map((st, idx) => {
+        const done = idx < currentIdx || (idx === currentIdx && order.status === 'تم التسليم');
+        const active = idx === currentIdx && order.status !== 'تم التسليم';
+        let cls = 'bg-white border-slate-200 text-slate-500';
+        let stateTxt = 'قادم';
+        if (done) {
+          cls = 'bg-emerald-50 border-emerald-200 text-emerald-900';
+          stateTxt = 'مكتمل ✓';
+        } else if (active) {
+          cls = 'bg-sky-600 border-sky-600 text-white';
+          stateTxt = 'الحالي';
+        }
+        return `
+          <div class="border rounded-xl p-3 ${cls}">
+            <div class="flex items-center justify-between text-[11px] font-bold">
+              <span class="font-mono">0${idx + 1}</span>
+              <span>${stateTxt}</span>
+            </div>
+            <p class="text-xs font-bold mt-1">${st.label}</p>
+          </div>
+        `;
+      }).join('');
+
+      const noteBox = document.getElementById('ht-factory-note-box');
+      if (order.factoryNotes) {
+        noteBox.classList.remove('hidden');
+        document.getElementById('ht-factory-note').textContent = order.factoryNotes;
+      } else {
+        noteBox.classList.add('hidden');
+      }
+
+      const itemsSummary = (order.items || []).map((i) => `${i.name} (×${Number(i.qty) || 1})`).join('، ');
+      document.getElementById('ht-items-summary').textContent = itemsSummary;
+      document.getElementById('ht-total').textContent = `الإجمالي: ${formatMoney(order.total)}`;
+    }
+
+    async function lookupOrder(query) {
+      const q = String(query || '').trim();
+      const emptyEl = document.getElementById('home-track-empty');
+      const resEl = document.getElementById('home-track-result');
+      if (!q) return;
+
+      let matches = [];
+      try {
+        const res = await fetch(`/api/orders/lookup?q=${encodeURIComponent(q)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.orders)) matches = data.orders;
+        }
+      } catch { /* ignore */ }
+
+      if (matches.length === 0) {
+        resEl.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      renderOrderCard(matches[0]);
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      lookupOrder(document.getElementById('home-track-input').value);
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    try {
+      localStorage.removeItem('luxury_scent_my_orders_v1');
+      localStorage.removeItem('luxury_scent_last_order_id');
+    } catch { /* ignore */ }
     injectCartUI();
     wireHeaderCartAndNav();
     wireProductCards();
+    wireHomeTracking();
     syncCartBadges();
   });
 })();

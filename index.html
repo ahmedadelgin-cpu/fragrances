@@ -104,6 +104,7 @@
       <a href="women.html" class="flex-1 min-w-[120px] text-center px-4 py-3 rounded-2xl text-sm font-extrabold hover:bg-sky-50 hover:text-sky-600 transition-all">👗 النسائية</a>
       <a href="kids.html" class="flex-1 min-w-[120px] text-center px-4 py-3 rounded-2xl text-sm font-extrabold hover:bg-sky-50 hover:text-sky-600 transition-all">🧸 الأطفال</a>
       <a href="#best-sellers" class="flex-1 min-w-[120px] text-center px-4 py-3 rounded-2xl text-sm font-extrabold bg-sky-600 text-white shadow-md">🔥 الأكثر مبيعاً</a>
+      <a href="#track-order" class="flex-1 min-w-[120px] text-center px-4 py-3 rounded-2xl text-sm font-extrabold hover:bg-sky-50 hover:text-sky-600 transition-all">📦 متابعة طلبك</a>
     </div>
   </div>
 
@@ -278,6 +279,59 @@
 
 
 
+    </div>
+  </section>
+
+  <!-- Customer Order Tracking Section (Connected to Factory) -->
+  <section id="track-order" class="py-12 px-6 max-w-7xl mx-auto">
+    <div class="bg-white rounded-3xl p-6 sm:p-10 border border-sky-100 shadow-md space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-6">
+        <div>
+          <span class="text-xs font-bold text-sky-700">متابعة خاصة بالعميل · تحديث مباشر من المصنع</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">تابع حالة طلبك الآن</h2>
+          <p class="text-sm text-slate-600 mt-1">أدخل رقم الطلب أو رقم الهاتف لمعرفة مرحلة التصنيع والتجهيز الحالية.</p>
+        </div>
+        <a href="track.html" class="inline-flex items-center justify-center px-5 py-2.5 text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 rounded-xl border border-sky-200 whitespace-nowrap shrink-0">
+          صفحة المتابعة الكاملة &larr;
+        </a>
+      </div>
+
+      <form id="home-track-form" class="flex flex-col sm:flex-row gap-3">
+        <label for="home-track-input" class="sr-only">رقم الطلب أو رقم الهاتف</label>
+        <input id="home-track-input" type="text" placeholder="أدخل رقم الطلب (مثال: ORD-1001) أو رقم الهاتف..." class="flex-1 h-12 px-4 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600">
+        <button type="submit" class="h-12 px-8 bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm rounded-xl transition-colors whitespace-nowrap shrink-0">
+          متابعة الطلب
+        </button>
+      </form>
+
+      <div id="home-track-empty" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-6 text-center text-sm text-slate-600">
+        لم يتم العثور على طلب مطابق. تأكد من رقم الطلب أو رقم الهاتف.
+      </div>
+
+      <div id="home-track-result" class="hidden border border-sky-100 bg-sky-50/40 rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-sky-100 pb-4">
+          <div>
+            <p class="text-xs text-slate-500">رقم الطلب: <span id="ht-id" class="font-mono font-bold text-slate-900"></span></p>
+            <p id="ht-customer" class="text-base font-bold text-slate-900 mt-0.5"></p>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="ht-status" class="px-4 py-1.5 text-xs font-bold bg-sky-600 text-white rounded-xl"></span>
+            <a id="ht-full-link" href="track.html" class="text-xs font-bold text-sky-700 hover:underline">التفاصيل الكاملة</a>
+          </div>
+        </div>
+
+        <div id="ht-stages" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5"></div>
+
+        <div id="ht-factory-note-box" class="hidden bg-white border border-sky-200 rounded-xl p-3 text-xs text-slate-800">
+          <span class="font-bold text-sky-800">ملاحظة المصنع: </span>
+          <span id="ht-factory-note"></span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 pt-1">
+          <span id="ht-items-summary"></span>
+          <span id="ht-total" class="font-mono text-sm font-bold text-slate-900"></span>
+        </div>
+      </div>
     </div>
   </section>
 

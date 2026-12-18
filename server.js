@@ -1,4 +1,5 @@
 import express from 'express';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -10,8 +11,19 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = path.join(__dirname, 'data');
 const ORDERS_FILE = path.join(DATA_DIR, 'orders.json');
+const FACTORY_AUTH_FILE = path.join(DATA_DIR, 'factory-auth.json');
 
-app.use(express.json());
+// In-memory fallback signing key if SESSION_SECRET is not provided in env
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+
+app.use(express.json({ limit: '256kb' }));
+app.use((req, res, next) => {
+  // Block direct static access to server data files
+  if (req.path === '/data' || req.path.startsWith('/data/')) {
+    return res.status(404).end();
+  }
+  next();
+});
 app.use(express.static(__dirname));
 
 function ensureDataDir() {
@@ -39,69 +51,143 @@ function writeOrders(orders) {
   fs.writeFileSync(ORDERS_FILE, JSON.stringify(orders, null, 2), 'utf8');
 }
 
-app.get('/api/orders', (req, res) => {
+function getEnvFactoryPassword() {
+  const val = process.env.FACTORY_PASSWORD;
+  return typeof val === 'string' && val.trim().length > 0 ? val.trim() : '';
+}
+
+function readClaimedAuth() {
+  ensureDataDir();
+  if (!fs.existsSync(FACTORY_AUTH_FILE)) return null;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(FACTORY_AUTH_FILE, 'utf8'));
+    if (parsed && typeof parsed.salt === 'string' && typeof parsed.hash === 'string') {
+      return parsed;
+    }
+  } catch { /* ignore */ }
+  return null;
+}
+
+function hashPassword(password, saltHex) {
+  const salt = saltHex || crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return { salt, hash: derived };
+}
+
+function timingSafeCompareStr(a, b) {
+  const bufA = Buffer.from(String(a), 'utf8');
+  const bufB = Buffer.from(String(b), 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function verifyFactoryPassword(candidate) {
+  if (typeof candidate !== 'string' || !candidate) return false;
+  const envPass = getEnvFactoryPassword();
+  if (envPass) {
+    return timingSafeCompareStr(candidate, envPass);
+  }
+  const claimed = readClaimedAuth();
+  if (!claimed) return false;
+  const { hash } = hashPassword(candidate, claimed.salt);
+  return timingSafeCompareStr(hash, claimed.hash);
+}
+
+function getAuthMode() {
+  if (getEnvFactoryPassword()) return 'env';
+  if (readClaimedAuth()) return 'claimed';
+  return 'unconfigured';
+}
+
+function signFactoryToken() {
+  const payload = Buffer.from(JSON.stringify({
+    role: 'factory',
+    exp: Date.now() + 12 * 60 * 60 * 1000
+  })).toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyFactoryToken(authHeader) {
+  if (typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) return false;
+  const token = authHeader.slice(7).trim();
+  const parts = token.split('.');
+  if (parts.length !== 2) return false;
+  const [payload, sig] = parts;
+  const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  if (!timingSafeCompareStr(sig, expectedSig)) return false;
+  try {
+    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return decoded && decoded.role === 'factory' && Number(decoded.exp) > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+function requireFactoryAuth(req, res, next) {
+  if (!verifyFactoryToken(req.headers.authorization)) {
+    return res.status(401).json({ error: 'يرجى تسجيل الدخول بكلمة مرور المصنع أولاً.' });
+  }
+  next();
+}
+
+function sanitizeImageUrl(url) {
+  const s = String(url || '').trim();
+  if (!s) return '';
+  if (s.startsWith('photo/') && !s.includes('..')) return s;
+  if (/^https?:\/\//i.test(s)) return s;
+  return '';
+}
+
+function normalizePhone(phone) {
+  return String(phone || '').replace(/[\s\-()]/g, '').toLowerCase();
+}
+
+// Factory Auth Routes
+app.get('/api/factory/status', (req, res) => {
+  const mode = getAuthMode();
+  res.json({
+    configured: mode !== 'unconfigured',
+    mode,
+    authenticated: verifyFactoryToken(req.headers.authorization)
+  });
+});
+
+app.post('/api/factory/setup', (req, res) => {
+  if (getAuthMode() !== 'unconfigured') {
+    return res.status(409).json({ error: 'تم إعداد كلمة مرور المصنع مسبقاً.' });
+  }
+  const password = String((req.body && req.body.password) || '');
+  if (password.length < 4 || password.length > 128) {
+    return res.status(400).json({ error: 'يجب أن تتكون كلمة المرور من 4 أحرف على الأقل.' });
+  }
+  ensureDataDir();
+  const { salt, hash } = hashPassword(password);
+  try {
+    fs.writeFileSync(FACTORY_AUTH_FILE, JSON.stringify({ salt, hash, createdAt: new Date().toISOString() }, null, 2), { flag: 'wx', encoding: 'utf8' });
+  } catch {
+    return res.status(409).json({ error: 'تم إعداد كلمة مرور المصنع مسبقاً.' });
+  }
+  res.status(201).json({ token: signFactoryToken() });
+});
+
+app.post('/api/factory/login', (req, res) => {
+  if (getAuthMode() === 'unconfigured') {
+    return res.status(400).json({ error: 'لم يتم إعداد كلمة مرور المصنع بعد.' });
+  }
+  const password = String((req.body && req.body.password) || '');
+  if (!verifyFactoryPassword(password)) {
+    return res.status(401).json({ error: 'كلمة مرور المصنع غير صحيحة.' });
+  }
+  res.json({ token: signFactoryToken() });
+});
+
+// Protected Factory Orders Endpoints
+app.get('/api/orders', requireFactoryAuth, (req, res) => {
   res.json({ orders: readOrders() });
 });
 
-app.get('/api/orders/lookup', (req, res) => {
-  const q = String(req.query.q || '').trim().toLowerCase();
-  if (!q) {
-    return res.json({ orders: [] });
-  }
-  const orders = readOrders().filter((o) =>
-    String(o.id).toLowerCase() === q ||
-    String(o.customerPhone).toLowerCase() === q ||
-    String(o.customerPhone).replace(/\s+/g, '').includes(q)
-  );
-  res.json({ orders });
-});
-
-app.post('/api/orders', (req, res) => {
-  const body = req.body || {};
-  const items = Array.isArray(body.items) ? body.items : [];
-  if (items.length === 0) {
-    return res.status(400).json({ error: 'السلة فارغة، يرجى إضافة منتج واحد على الأقل.' });
-  }
-  if (!body.customerName || !body.customerPhone) {
-    return res.status(400).json({ error: 'يرجى إدخال اسم العميل ورقم الهاتف.' });
-  }
-
-  const orders = readOrders();
-  const nextNumber = orders.length + 1001;
-  const order = {
-    id: `ORD-${nextNumber}`,
-    createdAt: new Date().toISOString(),
-    sourcePage: String(body.sourcePage || 'الصفحة الرئيسية'),
-    customerName: String(body.customerName).trim(),
-    customerPhone: String(body.customerPhone).trim(),
-    customerAddress: String(body.customerAddress || 'غير محدد').trim(),
-    purchaseType: String(body.purchaseType || 'شراء فوري (قطاعي)'),
-    paymentMethod: String(body.paymentMethod || 'الدفع عند الاستلام'),
-    concentration: String(body.concentration || 'تركيز قياسي 20% (Eau de Parfum)'),
-    bottleSize: String(body.bottleSize || '100 مل'),
-    giftWrap: Boolean(body.giftWrap),
-    notes: String(body.notes || '').trim(),
-    factoryNotes: '',
-    status: 'جديد في الانتظار',
-    items: items.map((item) => ({
-      name: String(item.name || ''),
-      category: String(item.category || 'عام'),
-      price: Number(item.price) || 0,
-      qty: Math.max(1, Number(item.qty) || 1),
-      image: String(item.image || '')
-    })),
-    subtotal: Number(body.subtotal) || 0,
-    discount: Number(body.discount) || 0,
-    giftFee: Number(body.giftFee) || 0,
-    total: Number(body.total) || 0
-  };
-
-  orders.unshift(order);
-  writeOrders(orders);
-  res.status(201).json({ order });
-});
-
-app.patch('/api/orders/:id', (req, res) => {
+app.patch('/api/orders/:id', requireFactoryAuth, (req, res) => {
   const { id } = req.params;
   const { status, factoryNotes } = req.body || {};
   const orders = readOrders();
@@ -109,18 +195,25 @@ app.patch('/api/orders/:id', (req, res) => {
   if (idx === -1) {
     return res.status(404).json({ error: 'الطلب غير موجود.' });
   }
-  if (typeof status === 'string' && status.trim()) {
+  const allowedStatuses = [
+    'جديد في الانتظار',
+    'قيد التركيب والتصنيع',
+    'جاري التعبئة والتغليف',
+    'جاهز للتسليم',
+    'تم التسليم'
+  ];
+  if (typeof status === 'string' && allowedStatuses.includes(status.trim())) {
     orders[idx].status = status.trim();
   }
   if (typeof factoryNotes === 'string') {
-    orders[idx].factoryNotes = factoryNotes.trim();
+    orders[idx].factoryNotes = factoryNotes.trim().slice(0, 500);
   }
   orders[idx].updatedAt = new Date().toISOString();
   writeOrders(orders);
   res.json({ order: orders[idx] });
 });
 
-app.delete('/api/orders/:id', (req, res) => {
+app.delete('/api/orders/:id', requireFactoryAuth, (req, res) => {
   const { id } = req.params;
   const orders = readOrders();
   const filtered = orders.filter((o) => o.id !== id);
@@ -129,6 +222,79 @@ app.delete('/api/orders/:id', (req, res) => {
   }
   writeOrders(filtered);
   res.json({ ok: true });
+});
+
+// Customer Tracking Lookup (exact Order ID or exact Phone match)
+app.get('/api/orders/lookup', (req, res) => {
+  const rawQ = String(req.query.q || '').trim();
+  if (!rawQ) {
+    return res.json({ orders: [] });
+  }
+  const qLower = rawQ.toLowerCase();
+  const qPhone = normalizePhone(rawQ);
+  const orders = readOrders().filter((o) => {
+    const idMatch = String(o.id).toLowerCase() === qLower;
+    const phoneMatch = qPhone.length >= 6 && normalizePhone(o.customerPhone) === qPhone;
+    return idMatch || phoneMatch;
+  });
+  res.json({ orders });
+});
+
+// Customer Checkout Submission (creates order for Factory)
+app.post('/api/orders', (req, res) => {
+  const body = req.body || {};
+  const items = Array.isArray(body.items) ? body.items : [];
+  if (items.length === 0) {
+    return res.status(400).json({ error: 'السلة فارغة، يرجى إضافة منتج واحد على الأقل.' });
+  }
+  const customerName = String(body.customerName || '').trim().slice(0, 120);
+  const customerPhone = String(body.customerPhone || '').trim().slice(0, 40);
+  if (!customerName || !customerPhone) {
+    return res.status(400).json({ error: 'يرجى إدخال اسم العميل ورقم الهاتف.' });
+  }
+
+  const orders = readOrders();
+  const nextNumber = orders.length + 1001;
+  const sanitizedItems = items.slice(0, 50).map((item) => ({
+    name: String(item.name || '').trim().slice(0, 120),
+    category: String(item.category || 'عام').trim().slice(0, 60),
+    price: Math.max(0, Number(item.price) || 0),
+    qty: Math.max(1, Math.min(500, Math.floor(Number(item.qty) || 1))),
+    image: sanitizeImageUrl(item.image)
+  }));
+
+  const computedSubtotal = sanitizedItems.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const purchaseType = String(body.purchaseType || 'شراء فوري (قطاعي)').slice(0, 80);
+  const giftWrap = Boolean(body.giftWrap) || purchaseType === 'طلب هدية وتغليف فاخر';
+  const computedDiscount = purchaseType === 'طلب جملة / كميات' ? Math.round(computedSubtotal * 0.10) : 0;
+  const computedGiftFee = giftWrap && computedSubtotal > 0 && computedSubtotal < 1000 ? 50 : 0;
+  const computedTotal = Math.max(0, computedSubtotal - computedDiscount + computedGiftFee);
+
+  const order = {
+    id: `ORD-${nextNumber}`,
+    createdAt: new Date().toISOString(),
+    sourcePage: String(body.sourcePage || 'الصفحة الرئيسية').slice(0, 80),
+    customerName,
+    customerPhone,
+    customerAddress: String(body.customerAddress || 'غير محدد').trim().slice(0, 200),
+    purchaseType,
+    paymentMethod: String(body.paymentMethod || 'الدفع عند الاستلام').slice(0, 80),
+    concentration: String(body.concentration || 'تركيز قياسي 20% (Eau de Parfum)').slice(0, 80),
+    bottleSize: String(body.bottleSize || '100 مل').slice(0, 60),
+    giftWrap,
+    notes: String(body.notes || '').trim().slice(0, 500),
+    factoryNotes: '',
+    status: 'جديد في الانتظار',
+    items: sanitizedItems,
+    subtotal: computedSubtotal,
+    discount: computedDiscount,
+    giftFee: computedGiftFee,
+    total: computedTotal
+  };
+
+  orders.unshift(order);
+  writeOrders(orders);
+  res.status(201).json({ order });
 });
 
 app.get('/', (req, res) => {

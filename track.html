@@ -74,7 +74,7 @@
         <p id="just-ordered-text" class="text-xs text-emerald-800">يمكنك متابعة مراحل تصنيع وتجهيز عطرك من هذه الصفحة في أي وقت.</p>
       </div>
       <a href="factory.html" class="inline-flex items-center justify-center px-4 py-2 text-xs font-bold bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100 rounded-lg whitespace-nowrap shrink-0">
-        عرض في صفحة المصنع
+        بوابة المصنع (للإدارة)
       </a>
     </div>
 
@@ -97,12 +97,6 @@
           بحث عن الطلب
         </button>
       </form>
-
-      <!-- Recent orders saved on this device -->
-      <div id="recent-orders-wrap" class="hidden pt-2 border-t border-slate-100">
-        <p class="text-xs font-bold text-slate-500 mb-2">طلباتك المسجلة من هذا الجهاز:</p>
-        <div id="recent-orders-list" class="flex flex-wrap gap-2"></div>
-      </div>
     </section>
 
     <!-- Empty / Not Found State -->
@@ -116,7 +110,7 @@
       </a>
     </section>
 
-    <!-- Multiple Matches Picker (if searching by phone with multiple orders) -->
+    <!-- Multiple Matches Picker -->
     <section id="multi-orders-wrap" class="no-print hidden bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
       <p class="text-xs font-bold text-slate-600">تم العثور على أكثر من طلب لهذا الرقم — اختر الطلب لعرض تفاصيله:</p>
       <div id="multi-orders-list" class="flex flex-wrap gap-2"></div>
@@ -150,12 +144,10 @@
         <!-- 5-Stage Factory Progress Stepper -->
         <div>
           <p class="text-xs font-bold text-slate-500 mb-4">مراحل تجهيز وتصنيع الطلب</p>
-          <div id="stages-stepper" class="grid grid-cols-1 sm:grid-cols-5 gap-3">
-            <!-- Populated by JS -->
-          </div>
+          <div id="stages-stepper" class="grid grid-cols-1 sm:grid-cols-5 gap-3"></div>
         </div>
 
-        <!-- Factory Technician Update Note (if any) -->
+        <!-- Factory Technician Update Note -->
         <div id="res-factory-notes-box" class="hidden bg-sky-50 border border-sky-200 rounded-xl p-4 text-xs text-sky-950">
           <span class="font-bold">تحديث من فريق المصنع: </span>
           <span id="res-factory-notes"></span>
@@ -203,9 +195,7 @@
                 <th class="py-3 text-left">الإجمالي</th>
               </tr>
             </thead>
-            <tbody id="res-items-tbody" class="divide-y divide-slate-100">
-              <!-- Populated by JS -->
-            </tbody>
+            <tbody id="res-items-tbody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
 
@@ -248,9 +238,6 @@
   </footer>
 
   <script>
-    const BACKUP_KEY = 'luxury_scent_factory_orders_v1';
-    const LAST_ORDER_KEY = 'luxury_scent_last_order_id';
-
     const STAGES = [
       { key: 'جديد في الانتظار', title: 'استلام الطلب', desc: 'وصل الطلب إلى المصنع' },
       { key: 'قيد التركيب والتصنيع', title: 'التركيب والتصنيع', desc: 'تحضير الخلطة العطرية' },
@@ -260,6 +247,24 @@
     ];
 
     let currentOrder = null;
+    let lastMatchedOrders = [];
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeImageUrl(url) {
+      const s = String(url || '').trim();
+      if (!s) return '';
+      if (s.startsWith('photo/') && !s.includes('..')) return escapeHtml(s);
+      if (/^https?:\/\//i.test(s)) return escapeHtml(s);
+      return '';
+    }
 
     function formatMoney(n) {
       return Number(n || 0).toLocaleString('en-US') + ' ج.م';
@@ -268,7 +273,7 @@
     function formatDate(iso) {
       if (!iso) return '—';
       const d = new Date(iso);
-      if (Number.isNaN(d.getTime())) return iso;
+      if (Number.isNaN(d.getTime())) return String(iso);
       return d.toLocaleString('ar-EG', {
         year: 'numeric',
         month: '2-digit',
@@ -276,51 +281,6 @@
         hour: '2-digit',
         minute: '2-digit'
       });
-    }
-
-    function loadLocalBackup() {
-      try {
-        const raw = localStorage.getItem(BACKUP_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
-    }
-
-    async function fetchAllOrders() {
-      let apiOrders = [];
-      try {
-        const res = await fetch('/api/orders');
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data.orders)) apiOrders = data.orders;
-        }
-      } catch { /* fallback */ }
-
-      const map = new Map();
-      apiOrders.forEach((o) => map.set(o.id, o));
-      loadLocalBackup().forEach((o) => {
-        if (!map.has(o.id)) map.set(o.id, o);
-      });
-      return Array.from(map.values()).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-    }
-
-    function renderRecentDeviceOrders(allOrders) {
-      const localOrders = loadLocalBackup();
-      const wrap = document.getElementById('recent-orders-wrap');
-      const list = document.getElementById('recent-orders-list');
-      if (localOrders.length === 0 && allOrders.length === 0) {
-        wrap.classList.add('hidden');
-        return;
-      }
-      const source = localOrders.length > 0 ? localOrders.slice(0, 5) : allOrders.slice(0, 5);
-      wrap.classList.remove('hidden');
-      list.innerHTML = source.map((o) => `
-        <button type="button" data-quick-order="${o.id}" class="px-3 py-1.5 text-xs font-mono font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg transition-colors">
-          ${o.id} · ${o.customerName}
-        </button>
-      `).join('');
     }
 
     function renderOrderResult(order) {
@@ -332,7 +292,6 @@
       document.getElementById('res-date').textContent = formatDate(order.createdAt);
       document.getElementById('res-status-badge').textContent = order.status;
 
-      // Render 5-stage progress stepper
       const currentIdx = Math.max(0, STAGES.findIndex((s) => s.key === order.status));
       document.getElementById('stages-stepper').innerHTML = STAGES.map((stage, idx) => {
         const isDone = idx < currentIdx || (idx === currentIdx && order.status === 'تم التسليم');
@@ -384,20 +343,23 @@
         cNotesBox.classList.add('hidden');
       }
 
-      document.getElementById('res-items-tbody').innerHTML = (order.items || []).map((i) => `
-        <tr>
-          <td class="py-3 font-bold text-slate-900">
-            <div class="flex items-center gap-2.5">
-              ${i.image ? `<img src="${i.image}" alt="${i.name}" class="w-9 h-9 rounded-md object-cover border border-slate-200">` : ''}
-              <span>${i.name}</span>
-            </div>
-          </td>
-          <td class="py-3 text-xs text-slate-600">${i.category || 'عام'}</td>
-          <td class="py-3 text-center font-mono font-bold tabular-nums">${i.qty}</td>
-          <td class="py-3 font-mono text-slate-600 tabular-nums">${formatMoney(i.price)}</td>
-          <td class="py-3 text-left font-mono font-bold text-slate-900 tabular-nums">${formatMoney(i.price * i.qty)}</td>
-        </tr>
-      `).join('');
+      document.getElementById('res-items-tbody').innerHTML = (order.items || []).map((i) => {
+        const img = safeImageUrl(i.image);
+        return `
+          <tr>
+            <td class="py-3 font-bold text-slate-900">
+              <div class="flex items-center gap-2.5">
+                ${img ? `<img src="${img}" alt="${escapeHtml(i.name)}" class="w-9 h-9 rounded-md object-cover border border-slate-200">` : ''}
+                <span>${escapeHtml(i.name)}</span>
+              </div>
+            </td>
+            <td class="py-3 text-xs text-slate-600">${escapeHtml(i.category || 'عام')}</td>
+            <td class="py-3 text-center font-mono font-bold tabular-nums">${Number(i.qty) || 1}</td>
+            <td class="py-3 font-mono text-slate-600 tabular-nums">${formatMoney(i.price)}</td>
+            <td class="py-3 text-left font-mono font-bold text-slate-900 tabular-nums">${formatMoney((Number(i.price) || 0) * (Number(i.qty) || 1))}</td>
+          </tr>
+        `;
+      }).join('');
 
       document.getElementById('res-subtotal').textContent = formatMoney(order.subtotal);
       const discRow = document.getElementById('res-discount-row');
@@ -415,8 +377,6 @@
 
     async function searchOrder(query) {
       const q = String(query || '').trim();
-      const all = await fetchAllOrders();
-      renderRecentDeviceOrders(all);
 
       const multiWrap = document.getElementById('multi-orders-wrap');
       multiWrap.classList.add('hidden');
@@ -429,11 +389,16 @@
         return;
       }
 
-      const normQ = q.toLowerCase().replace(/\s+/g, '');
-      const matches = all.filter((o) =>
-        String(o.id).toLowerCase() === normQ ||
-        String(o.customerPhone).replace(/\s+/g, '').includes(normQ)
-      );
+      let matches = [];
+      try {
+        const res = await fetch(`/api/orders/lookup?q=${encodeURIComponent(q)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.orders)) matches = data.orders;
+        }
+      } catch { /* ignore */ }
+
+      lastMatchedOrders = matches;
 
       if (matches.length === 0) {
         document.getElementById('track-result').classList.add('hidden');
@@ -446,8 +411,8 @@
       if (matches.length > 1) {
         multiWrap.classList.remove('hidden');
         document.getElementById('multi-orders-list').innerHTML = matches.map((m) => `
-          <button type="button" data-pick-order="${m.id}" class="px-3 py-2 text-xs font-mono font-bold bg-slate-100 hover:bg-sky-50 border border-slate-200 rounded-lg">
-            ${m.id} · ${formatMoney(m.total)} · ${m.status}
+          <button type="button" data-pick-order="${escapeHtml(m.id)}" class="px-3 py-2 text-xs font-mono font-bold bg-slate-100 hover:bg-sky-50 border border-slate-200 rounded-lg">
+            ${escapeHtml(m.id)} · ${formatMoney(m.total)} · ${escapeHtml(m.status)}
           </button>
         `).join('');
       }
@@ -457,22 +422,13 @@
 
     document.getElementById('track-search-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      const val = document.getElementById('track-input').value;
-      searchOrder(val);
+      searchOrder(document.getElementById('track-input').value);
     });
 
-    document.getElementById('recent-orders-list').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-quick-order]');
-      if (!btn) return;
-      document.getElementById('track-input').value = btn.dataset.quickOrder;
-      searchOrder(btn.dataset.quickOrder);
-    });
-
-    document.getElementById('multi-orders-list').addEventListener('click', async (e) => {
+    document.getElementById('multi-orders-list').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-pick-order]');
       if (!btn) return;
-      const all = await fetchAllOrders();
-      const found = all.find((o) => o.id === btn.dataset.pickOrder);
+      const found = lastMatchedOrders.find((o) => o.id === btn.dataset.pickOrder);
       if (found) renderOrderResult(found);
     });
 
@@ -488,18 +444,16 @@
       window.print();
     });
 
-    // Initial load: check URL param ?order= or last order in localStorage
     (async function init() {
+      try {
+        localStorage.removeItem('luxury_scent_my_orders_v1');
+        localStorage.removeItem('luxury_scent_last_order_id');
+      } catch { /* ignore */ }
+
       const params = new URLSearchParams(window.location.search);
       const orderParam = params.get('order');
       const isNew = params.get('new') === '1';
-      let lastId = '';
-      try { lastId = localStorage.getItem(LAST_ORDER_KEY) || ''; } catch { /* ignore */ }
 
-      const all = await fetchAllOrders();
-      renderRecentDeviceOrders(all);
-
-      const targetId = orderParam || lastId || (all[0] ? all[0].id : '');
       if (isNew && orderParam) {
         const banner = document.getElementById('just-ordered-banner');
         document.getElementById('just-ordered-text').textContent =
@@ -507,9 +461,9 @@
         banner.classList.remove('hidden');
       }
 
-      if (targetId) {
-        document.getElementById('track-input').value = targetId;
-        await searchOrder(targetId);
+      if (orderParam) {
+        document.getElementById('track-input').value = orderParam;
+        await searchOrder(orderParam);
       } else {
         await searchOrder('');
       }
