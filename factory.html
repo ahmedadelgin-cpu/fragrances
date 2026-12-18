@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>صفحة المصنع وتجهيز الطلبات — LUXURY SCENT</title>
+  <link rel="icon" type="image/jpeg" href="photo/لوجو ابو كيان.jfif">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Readex+Pro:wght@500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Readex Pro', 'Tajawal', 'sans-serif'],
+            sans: ['Tajawal', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Tajawal', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Readex Pro', 'Tajawal', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #FFFFFF !important;
+      }
+      #work-order-modal {
+        position: static !important;
+        background: transparent !important;
+        padding: 0 !important;
+        display: block !important;
+      }
+      #work-order-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        max-width: 100% !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- 3-Zone Top Bar -->
+  <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-40">
+    <div class="max-w-[1320px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+      <a href="index.html" class="font-display text-lg sm:text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
+        LUXURY SCENT
+      </a>
+
+      <nav aria-label="التنقل الرئيسي" class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+        <a href="index.html" class="hover:text-slate-900 hover:underline underline-offset-8 py-1 whitespace-nowrap shrink-0">الرئيسية</a>
+        <a href="men.html" class="hover:text-slate-900 hover:underline underline-offset-8 py-1 whitespace-nowrap shrink-0">الرجال</a>
+        <a href="women.html" class="hover:text-slate-900 hover:underline underline-offset-8 py-1 whitespace-nowrap shrink-0">النساء</a>
+        <a href="shopping.html" class="hover:text-slate-900 hover:underline underline-offset-8 py-1 whitespace-nowrap shrink-0">الكتالوج الشامل</a>
+        <a href="factory.html" aria-current="page" class="text-slate-900 font-bold underline underline-offset-8 decoration-2 decoration-sky-700 py-1 whitespace-nowrap shrink-0">بوابة المصنع</a>
+      </nav>
+
+      <div class="flex items-center gap-3 shrink-0">
+        <a href="index.html" class="inline-flex items-center justify-center min-h-[40px] px-4 py-2 text-xs sm:text-sm font-bold text-white bg-sky-700 hover:bg-sky-800 rounded-lg whitespace-nowrap shrink-0 transition-colors">
+          العودة للمتجر
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="no-print flex-1 max-w-[1320px] w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+
+    <!-- New Order Arrival Notification -->
+    <div id="new-order-banner" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <p class="text-sm font-bold text-emerald-900">تم استلام طلب جديد من المتجر بنجاح</p>
+        <p id="new-order-banner-text" class="text-xs text-emerald-800">الطلب جاهز الآن في قائمة التشغيل بالمصنع.</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="open-new-order-btn" type="button" class="px-4 py-2 text-xs font-bold bg-emerald-800 hover:bg-emerald-900 text-white rounded-lg">
+          فتح أمر التشغيل الآن
+        </button>
+        <button id="dismiss-new-order-btn" type="button" class="px-3 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-100 rounded-lg">
+          إغلاق
+        </button>
+      </div>
+    </div>
+
+    <!-- Header & 4-Column KPI Strip -->
+    <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+      <div class="p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div class="space-y-2">
+          <div class="flex items-center gap-2 text-xs font-medium text-sky-800">
+            <span>خط الإنتاج والتعبئة</span>
+            <span aria-hidden="true">·</span>
+            <span>تحديث مباشر مع صفحات المتجر</span>
+          </div>
+          <h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900">
+            لوحة طلبات المصنع والتفاصيل التشغيلية
+          </h1>
+          <p class="text-sm text-slate-600 max-w-2xl">
+            تصل إلى هذه الصفحة جميع عمليات الشراء بمختلف أنواعها فور إتمامها من السلة في أي صفحة بالمتجر، شاملةً مواصفات التركيز والأحجام وبيانات العملاء.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <button id="refresh-orders-btn" type="button" class="min-h-[42px] px-4 py-2 text-xs font-bold bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 rounded-lg transition-colors">
+            تحديث الطلبات
+          </button>
+          <button id="export-csv-btn" type="button" class="min-h-[42px] px-4 py-2 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition-colors">
+            تصدير السجل (CSV)
+          </button>
+        </div>
+      </div>
+
+      <!-- 4-Column KPI Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 border-t border-slate-200 bg-slate-50/70 divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-slate-200">
+        <div class="p-5">
+          <p class="text-xs font-medium text-slate-500">إجمالي الطلبات الواردة</p>
+          <p id="kpi-total-orders" class="font-mono text-2xl font-bold text-slate-900 mt-1 tabular-nums">0</p>
+        </div>
+        <div class="p-5">
+          <p class="text-xs font-medium text-slate-500">قيد الانتظار والتصنيع</p>
+          <p id="kpi-active-orders" class="font-mono text-2xl font-bold text-amber-700 mt-1 tabular-nums">0</p>
+        </div>
+        <div class="p-5">
+          <p class="text-xs font-medium text-slate-500">العبوات المطلوب تحضيرها</p>
+          <p id="kpi-total-units" class="font-mono text-2xl font-bold text-sky-800 mt-1 tabular-nums">0</p>
+        </div>
+        <div class="p-5">
+          <p class="text-xs font-medium text-slate-500">إجمالي قيمة العمليات</p>
+          <p id="kpi-total-value" class="font-mono text-2xl font-bold text-slate-900 mt-1 tabular-nums">0 ج.م</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Orders Table & Filters -->
+    <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 bg-slate-50/70 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="filter-status" class="sr-only">تصفية حسب المرحلة</label>
+          <select id="filter-status" class="h-10 px-3 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+            <option value="all">كل مراحل التصنيع</option>
+            <option value="جديد في الانتظار">جديد في الانتظار</option>
+            <option value="قيد التركيب والتصنيع">قيد التركيب والتصنيع</option>
+            <option value="جاري التعبئة والتغليف">جاري التعبئة والتغليف</option>
+            <option value="جاهز للتسليم">جاهز للتسليم</option>
+            <option value="تم التسليم">تم التسليم</option>
+          </select>
+
+          <label for="filter-type" class="sr-only">تصفية حسب نوع الشراء</label>
+          <select id="filter-type" class="h-10 px-3 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+            <option value="all">كل أنواع عمليات الشراء</option>
+            <option value="شراء فوري (قطاعي)">شراء فوري (قطاعي)</option>
+            <option value="طلب جملة / كميات">طلب جملة / كميات</option>
+            <option value="طلب تصنيع وتركيب خاص">طلب تصنيع وتركيب خاص</option>
+            <option value="طلب هدية وتغليف فاخر">طلب هدية وتغليف فاخر</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label for="search-orders" class="sr-only">بحث</label>
+          <input id="search-orders" type="search" placeholder="ابحث برقم الطلب، العميل، الهاتف، أو العطر..." class="h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg w-full sm:w-80 focus:outline-none focus:ring-2 focus:ring-sky-600">
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      <div id="orders-loading" class="p-8 text-center text-sm text-slate-500">
+        جاري تحميل طلبات المصنع...
+      </div>
+
+      <!-- Table -->
+      <div id="orders-table-wrap" class="hidden overflow-x-auto">
+        <table class="w-full text-right border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50 text-xs font-bold text-slate-600">
+              <th class="py-3.5 px-4 whitespace-nowrap">رقم الطلب والمصدر</th>
+              <th class="py-3.5 px-4 whitespace-nowrap">العميل</th>
+              <th class="py-3.5 px-4 whitespace-nowrap">نوع الشراء والدفع</th>
+              <th class="py-3.5 px-4 whitespace-nowrap">العطور والمواصفات</th>
+              <th class="py-3.5 px-4 whitespace-nowrap">الإجمالي</th>
+              <th class="py-3.5 px-4 whitespace-nowrap">مرحلة التصنيع</th>
+              <th class="py-3.5 px-4 whitespace-nowrap">أمر التشغيل</th>
+            </tr>
+          </thead>
+          <tbody id="orders-tbody" class="divide-y divide-slate-200">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty State -->
+      <div id="orders-empty" class="hidden py-14 px-6 text-center space-y-3">
+        <p class="text-base font-bold text-slate-800">لا توجد طلبات واردة للمصنع حتى الآن</p>
+        <p class="text-xs text-slate-500 max-w-md mx-auto">
+          عند إضافة عطور إلى السلة وإتمام الشراء من أي صفحة في المتجر، ستظهر تفاصيل الطلب هنا فوراً لبدء التصنيع والتجهيز.
+        </p>
+        <a href="index.html" class="inline-flex items-center justify-center min-h-[40px] px-5 py-2 text-xs font-bold bg-sky-700 text-white rounded-lg hover:bg-sky-800">
+          الانتقال للمتجر لإنشاء طلب
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Factory Work Order Details Modal -->
+  <div id="work-order-modal" role="dialog" aria-modal="true" aria-labelledby="wo-title" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm p-4 sm:p-6 overflow-y-auto flex items-start justify-center">
+    <div id="work-order-sheet" class="bg-white border border-slate-200 rounded-2xl max-w-3xl w-full my-6 overflow-hidden shadow-2xl">
+      <div class="no-print px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-4">
+        <span class="text-xs font-bold text-slate-700">بطاقة أمر تشغيل وتصنيع بالمصنع</span>
+        <div class="flex items-center gap-2">
+          <button id="wo-print-btn" type="button" class="px-4 py-2 text-xs font-bold bg-sky-700 hover:bg-sky-800 text-white rounded-lg">طباعة أمر التشغيل</button>
+          <button id="wo-close-btn" type="button" class="px-4 py-2 text-xs font-bold bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 rounded-lg">إغلاق</button>
+        </div>
+      </div>
+
+      <div class="p-6 sm:p-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-slate-200 pb-5">
+          <div>
+            <p class="font-display text-2xl font-bold text-slate-900">LUXURY SCENT — أمر تشغيل</p>
+            <p id="wo-source" class="text-xs text-slate-500 mt-1">تم الطلب من: —</p>
+          </div>
+          <div class="sm:text-left">
+            <h2 id="wo-title" class="font-mono text-xl font-bold text-slate-900 tabular-nums">ORD-0000</h2>
+            <p id="wo-date" class="font-mono text-xs text-slate-500 mt-1 tabular-nums">—</p>
+          </div>
+        </div>
+
+        <!-- Customer + Purchase + Formulation Details -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <div class="space-y-1">
+            <p class="text-slate-500 font-bold">بيانات العميل</p>
+            <p id="wo-cust-name" class="text-sm font-bold text-slate-900">—</p>
+            <p id="wo-cust-phone" class="font-mono text-slate-700 tabular-nums" dir="ltr">—</p>
+            <p id="wo-cust-addr" class="text-slate-600">—</p>
+          </div>
+          <div class="space-y-1">
+            <p class="text-slate-500 font-bold">تفاصيل الشراء والدفع</p>
+            <p id="wo-purchase-type" class="text-sm font-bold text-slate-900">—</p>
+            <p id="wo-payment" class="text-slate-700">—</p>
+            <p id="wo-gift" class="text-slate-600">—</p>
+          </div>
+          <div class="space-y-1">
+            <p class="text-slate-500 font-bold">مواصفات التصنيع بالمصنع</p>
+            <p id="wo-bottle-size" class="text-sm font-bold text-slate-900">—</p>
+            <p id="wo-concentration" class="text-slate-700">—</p>
+            <p id="wo-status-label" class="font-bold text-sky-800">—</p>
+          </div>
+        </div>
+
+        <!-- Customer Notes -->
+        <div id="wo-notes-box" class="hidden border border-amber-200 bg-amber-50/70 rounded-xl p-3.5 text-xs text-amber-950">
+          <span class="font-bold">ملاحظات العميل للتصنيع: </span>
+          <span id="wo-notes"></span>
+        </div>
+
+        <!-- Items Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-right border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-bold text-slate-500">
+                <th class="py-2.5">العطر المطلوب تصنيعه</th>
+                <th class="py-2.5">القسم</th>
+                <th class="py-2.5 text-center">الكمية</th>
+                <th class="py-2.5">سعر الوحدة</th>
+                <th class="py-2.5 text-left">الإجمالي</th>
+              </tr>
+            </thead>
+            <tbody id="wo-items-tbody" class="divide-y divide-slate-100">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Financial Summary -->
+        <div class="border-t border-slate-200 pt-4 space-y-1.5 text-sm">
+          <div class="flex justify-between text-slate-600">
+            <span>المجموع الفرعي</span>
+            <span id="wo-subtotal" class="font-mono tabular-nums">0 ج.م</span>
+          </div>
+          <div id="wo-discount-row" class="hidden flex justify-between text-emerald-700 font-medium">
+            <span>الخصم</span>
+            <span id="wo-discount" class="font-mono tabular-nums">-0 ج.م</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>رسوم التغليف</span>
+            <span id="wo-gift-fee" class="font-mono tabular-nums">0 ج.م</span>
+          </div>
+          <div class="flex justify-between items-baseline border-t border-slate-200 pt-2.5 text-base font-bold text-slate-900">
+            <span>الإجمالي النهائي للطلب</span>
+            <span id="wo-total" class="font-mono text-xl tabular-nums">0 ج.م</span>
+          </div>
+        </div>
+
+        <!-- Factory Technician Notes -->
+        <div class="no-print border-t border-slate-200 pt-4 space-y-2">
+          <label for="wo-factory-notes" class="block text-xs font-bold text-slate-700">ملاحظات مسؤول المصنع</label>
+          <div class="flex gap-2">
+            <input id="wo-factory-notes" type="text" placeholder="أضف ملاحظة فنية حول الخلطة أو التعبئة..." class="flex-1 h-10 px-3 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+            <button id="wo-save-notes-btn" type="button" class="h-10 px-4 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg">حفظ</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BACKUP_KEY = 'luxury_scent_factory_orders_v1';
+    let orders = [];
+    let currentModalOrderId = null;
+
+    function formatMoney(n) {
+      return Number(n || 0).toLocaleString('en-US') + ' ج.م';
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      return d.toLocaleString('ar-EG', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function statusClass(status) {
+      if (status === 'تم التسليم') return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+      if (status === 'جاهز للتسليم') return 'bg-sky-50 text-sky-800 border-sky-200';
+      if (status === 'قيد التركيب والتصنيع' || status === 'جاري التعبئة والتغليف') return 'bg-amber-50 text-amber-800 border-amber-200';
+      return 'bg-slate-100 text-slate-800 border-slate-300';
+    }
+
+    async function fetchOrders() {
+      let apiOrders = [];
+      try {
+        const res = await fetch('/api/orders');
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.orders)) apiOrders = data.orders;
+        }
+      } catch { /* fallback */ }
+
+      let localBackup = [];
+      try {
+        const raw = localStorage.getItem(BACKUP_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) localBackup = parsed;
+        }
+      } catch { /* ignore */ }
+
+      // Merge server orders with any local backup orders
+      const mergedMap = new Map();
+      apiOrders.forEach((o) => mergedMap.set(o.id, o));
+      localBackup.forEach((o) => {
+        if (!mergedMap.has(o.id)) mergedMap.set(o.id, o);
+      });
+
+      orders = Array.from(mergedMap.values()).sort((a, b) => {
+        return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+      });
+
+      document.getElementById('orders-loading').classList.add('hidden');
+      renderKPIs();
+      renderTable();
+    }
+
+    function renderKPIs() {
+      const totalOrders = orders.length;
+      const activeOrders = orders.filter((o) => o.status !== 'تم التسليم').length;
+      const totalUnits = orders.reduce((sum, o) => {
+        return sum + (o.items || []).reduce((s, i) => s + (Number(i.qty) || 1), 0);
+      }, 0);
+      const totalValue = orders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+
+      document.getElementById('kpi-total-orders').textContent = String(totalOrders);
+      document.getElementById('kpi-active-orders').textContent = String(activeOrders);
+      document.getElementById('kpi-total-units').textContent = String(totalUnits);
+      document.getElementById('kpi-total-value').textContent = formatMoney(totalValue);
+    }
+
+    function getFilteredOrders() {
+      const status = document.getElementById('filter-status').value;
+      const type = document.getElementById('filter-type').value;
+      const q = document.getElementById('search-orders').value.trim().toLowerCase();
+
+      return orders.filter((o) => {
+        const matchStatus = status === 'all' || o.status === status;
+        const matchType = type === 'all' || o.purchaseType === type;
+        const itemsText = (o.items || []).map((i) => i.name).join(' ').toLowerCase();
+        const matchQ = !q ||
+          String(o.id).toLowerCase().includes(q) ||
+          String(o.customerName).toLowerCase().includes(q) ||
+          String(o.customerPhone).toLowerCase().includes(q) ||
+          itemsText.includes(q);
+        return matchStatus && matchType && matchQ;
+      });
+    }
+
+    function renderTable() {
+      const filtered = getFilteredOrders();
+      const wrap = document.getElementById('orders-table-wrap');
+      const empty = document.getElementById('orders-empty');
+      const tbody = document.getElementById('orders-tbody');
+
+      if (filtered.length === 0) {
+        wrap.classList.add('hidden');
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      wrap.classList.remove('hidden');
+
+      tbody.innerHTML = filtered.map((o) => {
+        const itemsSummary = (o.items || []).map((i) => `${i.name} (×${i.qty})`).join('، ');
+        const units = (o.items || []).reduce((s, i) => s + (Number(i.qty) || 1), 0);
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-4 px-4 align-top whitespace-nowrap">
+              <p class="font-mono text-xs font-bold text-slate-900 tabular-nums">${o.id}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">${o.sourcePage || 'المتجر'}</p>
+              <p class="font-mono text-[11px] text-slate-400 mt-0.5 tabular-nums">${formatDate(o.createdAt)}</p>
+            </td>
+            <td class="py-4 px-4 align-top">
+              <p class="font-bold text-slate-900 text-sm whitespace-nowrap">${o.customerName}</p>
+              <p class="font-mono text-xs text-slate-600 tabular-nums" dir="ltr">${o.customerPhone}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">${o.customerAddress || ''}</p>
+            </td>
+            <td class="py-4 px-4 align-top whitespace-nowrap">
+              <p class="text-xs font-bold text-slate-800">${o.purchaseType}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">${o.paymentMethod}</p>
+            </td>
+            <td class="py-4 px-4 align-top max-w-[260px]">
+              <p class="text-xs font-medium text-slate-800 truncate" title="${itemsSummary}">${itemsSummary}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">${units} عبوة · ${o.bottleSize || '100 مل'} · ${o.concentration || '20%'}</p>
+              ${o.giftWrap ? '<p class="text-[11px] text-amber-700 font-medium mt-0.5">شامل تغليف هدايا فاخر</p>' : ''}
+            </td>
+            <td class="py-4 px-4 align-top font-mono text-sm font-bold text-slate-900 whitespace-nowrap tabular-nums">
+              ${formatMoney(o.total)}
+            </td>
+            <td class="py-4 px-4 align-top whitespace-nowrap">
+              <select aria-label="تغيير مرحلة التصنيع للطلب ${o.id}" data-order-status="${o.id}" class="h-9 px-2.5 text-xs font-bold border rounded-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-600 ${statusClass(o.status)}">
+                <option value="جديد في الانتظار" ${o.status === 'جديد في الانتظار' ? 'selected' : ''}>جديد في الانتظار</option>
+                <option value="قيد التركيب والتصنيع" ${o.status === 'قيد التركيب والتصنيع' ? 'selected' : ''}>قيد التركيب والتصنيع</option>
+                <option value="جاري التعبئة والتغليف" ${o.status === 'جاري التعبئة والتغليف' ? 'selected' : ''}>جاري التعبئة والتغليف</option>
+                <option value="جاهز للتسليم" ${o.status === 'جاهز للتسليم' ? 'selected' : ''}>جاهز للتسليم</option>
+                <option value="تم التسليم" ${o.status === 'تم التسليم' ? 'selected' : ''}>تم التسليم</option>
+              </select>
+            </td>
+            <td class="py-4 px-4 align-top whitespace-nowrap">
+              <button type="button" data-open-wo="${o.id}" class="px-3.5 py-2 text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 rounded-lg transition-colors">
+                عرض التفاصيل
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function updateOrder(id, patch) {
+      const idx = orders.findIndex((o) => o.id === id);
+      if (idx === -1) return;
+      orders[idx] = { ...orders[idx], ...patch };
+
+      // Update localStorage backup
+      try {
+        localStorage.setItem(BACKUP_KEY, JSON.stringify(orders));
+      } catch { /* ignore */ }
+
+      try {
+        await fetch(`/api/orders/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patch)
+        });
+      } catch { /* offline fallback already updated */ }
+
+      renderKPIs();
+      renderTable();
+    }
+
+    function openWorkOrder(orderId) {
+      const o = orders.find((x) => x.id === orderId);
+      if (!o) return;
+      currentModalOrderId = o.id;
+
+      document.getElementById('wo-title').textContent = o.id;
+      document.getElementById('wo-source').textContent = `تم الشراء من: ${o.sourcePage || 'المتجر'}`;
+      document.getElementById('wo-date').textContent = formatDate(o.createdAt);
+      document.getElementById('wo-cust-name').textContent = o.customerName;
+      document.getElementById('wo-cust-phone').textContent = o.customerPhone;
+      document.getElementById('wo-cust-addr').textContent = o.customerAddress || 'غير محدد';
+      document.getElementById('wo-purchase-type').textContent = o.purchaseType;
+      document.getElementById('wo-payment').textContent = `الدفع: ${o.paymentMethod}`;
+      document.getElementById('wo-gift').textContent = o.giftWrap ? 'التغليف: تغليف هدايا فاخر' : 'التغليف: قياسي';
+      document.getElementById('wo-bottle-size').textContent = `الحجم: ${o.bottleSize || '100 مل'}`;
+      document.getElementById('wo-concentration').textContent = `التركيز: ${o.concentration || '20%'}`;
+      document.getElementById('wo-status-label').textContent = `الحالة: ${o.status}`;
+
+      const notesBox = document.getElementById('wo-notes-box');
+      if (o.notes) {
+        notesBox.classList.remove('hidden');
+        document.getElementById('wo-notes').textContent = o.notes;
+      } else {
+        notesBox.classList.add('hidden');
+      }
+
+      document.getElementById('wo-items-tbody').innerHTML = (o.items || []).map((i) => `
+        <tr>
+          <td class="py-3 font-bold text-slate-900">
+            <div class="flex items-center gap-2.5">
+              ${i.image ? `<img src="${i.image}" alt="${i.name}" class="w-9 h-9 rounded-md object-cover border border-slate-200">` : ''}
+              <span>${i.name}</span>
+            </div>
+          </td>
+          <td class="py-3 text-xs text-slate-600">${i.category || 'عام'}</td>
+          <td class="py-3 text-center font-mono font-bold tabular-nums">${i.qty}</td>
+          <td class="py-3 font-mono text-slate-600 tabular-nums">${formatMoney(i.price)}</td>
+          <td class="py-3 text-left font-mono font-bold text-slate-900 tabular-nums">${formatMoney(i.price * i.qty)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('wo-subtotal').textContent = formatMoney(o.subtotal);
+      const discRow = document.getElementById('wo-discount-row');
+      if (o.discount > 0) {
+        discRow.classList.remove('hidden');
+        document.getElementById('wo-discount').textContent = `-${formatMoney(o.discount)}`;
+      } else {
+        discRow.classList.add('hidden');
+      }
+      document.getElementById('wo-gift-fee').textContent = o.giftWrap
+        ? (o.giftFee > 0 ? formatMoney(o.giftFee) : 'مجاني')
+        : '0 ج.م';
+      document.getElementById('wo-total').textContent = formatMoney(o.total);
+      document.getElementById('wo-factory-notes').value = o.factoryNotes || '';
+
+      document.getElementById('work-order-modal').classList.remove('hidden');
+    }
+
+    function exportCSV() {
+      const headers = ['رقم الطلب', 'التاريخ', 'المصدر', 'العميل', 'الهاتف', 'العنوان', 'نوع الشراء', 'طريقة الدفع', 'الحجم', 'التركيز', 'الأصناف', 'الإجمالي', 'الحالة'];
+      const rows = orders.map((o) => [
+        o.id,
+        formatDate(o.createdAt),
+        o.sourcePage || '',
+        `"${String(o.customerName).replace(/"/g, '""')}"`,
+        `"${o.customerPhone}"`,
+        `"${String(o.customerAddress || '').replace(/"/g, '""')}"`,
+        o.purchaseType,
+        o.paymentMethod,
+        o.bottleSize || '',
+        o.concentration || '',
+        `"${(o.items || []).map((i) => `${i.name} x${i.qty}`).join(' | ')}"`,
+        o.total,
+        o.status
+      ]);
+      const csv = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'luxury-scent-factory-orders.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Event bindings
+    document.getElementById('filter-status').addEventListener('change', renderTable);
+    document.getElementById('filter-type').addEventListener('change', renderTable);
+    document.getElementById('search-orders').addEventListener('input', renderTable);
+    document.getElementById('refresh-orders-btn').addEventListener('click', fetchOrders);
+    document.getElementById('export-csv-btn').addEventListener('click', exportCSV);
+
+    document.getElementById('orders-tbody').addEventListener('change', (e) => {
+      const select = e.target.closest('[data-order-status]');
+      if (!select) return;
+      updateOrder(select.dataset.orderStatus, { status: select.value });
+    });
+
+    document.getElementById('orders-tbody').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-open-wo]');
+      if (!btn) return;
+      openWorkOrder(btn.dataset.openWo);
+    });
+
+    document.getElementById('wo-close-btn').addEventListener('click', () => {
+      document.getElementById('work-order-modal').classList.add('hidden');
+    });
+
+    document.getElementById('work-order-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'work-order-modal') {
+        document.getElementById('work-order-modal').classList.add('hidden');
+      }
+    });
+
+    document.getElementById('wo-print-btn').addEventListener('click', () => {
+      window.print();
+    });
+
+    document.getElementById('wo-save-notes-btn').addEventListener('click', async () => {
+      if (!currentModalOrderId) return;
+      const notesVal = document.getElementById('wo-factory-notes').value.trim();
+      await updateOrder(currentModalOrderId, { factoryNotes: notesVal });
+      document.getElementById('wo-save-notes-btn').textContent = 'تم الحفظ ✓';
+      setTimeout(() => {
+        document.getElementById('wo-save-notes-btn').textContent = 'حفظ';
+      }, 1400);
+    });
+
+    // Handle redirect right after checkout
+    const params = new URLSearchParams(window.location.search);
+    const newOrderId = params.get('newOrder');
+
+    fetchOrders().then(() => {
+      if (newOrderId) {
+        const banner = document.getElementById('new-order-banner');
+        const text = document.getElementById('new-order-banner-text');
+        text.textContent = `وصل الطلب رقم ${newOrderId} من المتجر بكامل التفاصيل وهو جاهز الآن للتصنيع والتجهيز بالمصنع.`;
+        banner.classList.remove('hidden');
+
+        document.getElementById('open-new-order-btn').addEventListener('click', () => {
+          openWorkOrder(newOrderId);
+        });
+        document.getElementById('dismiss-new-order-btn').addEventListener('click', () => {
+          banner.classList.add('hidden');
+        });
+
+        openWorkOrder(newOrderId);
+      }
+    });
+  </script>
+</body>
+</html>

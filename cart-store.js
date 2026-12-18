@@ -1,0 +1,555 @@
+(function () {
+  const CART_KEY = 'luxury_scent_cart_v1';
+  const ORDERS_BACKUP_KEY = 'luxury_scent_factory_orders_v1';
+
+  function getPageLabel() {
+    const file = decodeURIComponent(window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    if (file === '' || file === 'index.html' || file === 'home.html') return 'الصفحة الرئيسية';
+    if (file === 'men.html') return 'عطور الرجال';
+    if (file === 'women.html') return 'عطور النساء';
+    if (file === 'kids.html') return 'عطور الأطفال';
+    if (file === 'older people.html') return 'عطور كبار السن';
+    if (file === 'shopping.html') return 'الكتالوج الشامل';
+    return 'المتجر';
+  }
+
+  function loadCart() {
+    try {
+      const raw = localStorage.getItem(CART_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveCart(cart) {
+    try {
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
+    } catch { /* ignore */ }
+  }
+
+  function formatMoney(n) {
+    return Number(n || 0).toLocaleString('en-US') + ' ج.م';
+  }
+
+  function getCartCount(cart) {
+    return cart.reduce((sum, item) => sum + (Number(item.qty) || 1), 0);
+  }
+
+  function getCartSubtotal(cart) {
+    return cart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 1), 0);
+  }
+
+  function addToCart(product) {
+    const cart = loadCart();
+    const existing = cart.find((item) => item.name === product.name);
+    if (existing) {
+      existing.qty += 1;
+    } else {
+      cart.push({
+        name: product.name,
+        price: Number(product.price) || 550,
+        image: product.image || '',
+        category: product.category || getPageLabel(),
+        qty: 1
+      });
+    }
+    saveCart(cart);
+    syncCartBadges();
+    renderDrawerBody();
+    showCartToast(product.name);
+  }
+
+  function updateQty(index, delta) {
+    const cart = loadCart();
+    if (!cart[index]) return;
+    cart[index].qty += delta;
+    if (cart[index].qty <= 0) {
+      cart.splice(index, 1);
+    }
+    saveCart(cart);
+    syncCartBadges();
+    renderDrawerBody();
+  }
+
+  function removeItem(index) {
+    const cart = loadCart();
+    cart.splice(index, 1);
+    saveCart(cart);
+    syncCartBadges();
+    renderDrawerBody();
+  }
+
+  function syncCartBadges() {
+    const cart = loadCart();
+    const count = getCartCount(cart);
+    const subtotal = getCartSubtotal(cart);
+
+    // Update header cart badge across all existing pages
+    const headerCart = document.querySelector('header a[href="shopping.html"]');
+    if (headerCart) {
+      const badge = headerCart.querySelector('span.rounded-full');
+      if (badge) {
+        badge.textContent = String(count);
+        badge.classList.remove('animate-pulse');
+      }
+    }
+
+    // Update floating cart bar
+    const floatCount = document.getElementById('ls-floating-count');
+    const floatTotal = document.getElementById('ls-floating-total');
+    if (floatCount) floatCount.textContent = String(count);
+    if (floatTotal) floatTotal.textContent = formatMoney(subtotal);
+
+    const drawerBadge = document.getElementById('ls-drawer-count');
+    if (drawerBadge) drawerBadge.textContent = `${count} منتج`;
+  }
+
+  function showCartToast(productName) {
+    const toast = document.getElementById('ls-cart-toast');
+    const text = document.getElementById('ls-cart-toast-text');
+    if (!toast || !text) return;
+    text.textContent = `تمت إضافة «${productName}» إلى السلة`;
+    toast.classList.remove('hidden');
+    clearTimeout(window.__lsToastTimer);
+    window.__lsToastTimer = setTimeout(() => {
+      toast.classList.add('hidden');
+    }, 3800);
+  }
+
+  function openDrawer() {
+    const overlay = document.getElementById('ls-cart-overlay');
+    if (!overlay) return;
+    renderDrawerBody();
+    overlay.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeDrawer() {
+    const overlay = document.getElementById('ls-cart-overlay');
+    if (!overlay) return;
+    overlay.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  function calculateTotals() {
+    const cart = loadCart();
+    const subtotal = getCartSubtotal(cart);
+    const purchaseTypeEl = document.getElementById('ls-purchase-type');
+    const purchaseType = purchaseTypeEl ? purchaseTypeEl.value : 'شراء فوري (قطاعي)';
+    const giftEl = document.getElementById('ls-gift-wrap');
+    const giftChecked = (giftEl && giftEl.checked) || purchaseType === 'طلب هدية وتغليف فاخر';
+
+    let discount = 0;
+    if (purchaseType === 'طلب جملة / كميات' && subtotal > 0) {
+      discount = Math.round(subtotal * 0.10);
+    }
+
+    const giftFee = giftChecked && subtotal > 0 && subtotal < 1000 ? 50 : 0;
+    const total = Math.max(0, subtotal - discount + giftFee);
+    return { cart, subtotal, discount, giftChecked, giftFee, total, purchaseType };
+  }
+
+  function renderDrawerBody() {
+    const listEl = document.getElementById('ls-drawer-items');
+    const emptyEl = document.getElementById('ls-drawer-empty');
+    const formWrap = document.getElementById('ls-checkout-section');
+    if (!listEl || !emptyEl || !formWrap) return;
+
+    const { cart, subtotal, discount, giftChecked, giftFee, total } = calculateTotals();
+
+    if (cart.length === 0) {
+      listEl.innerHTML = '';
+      emptyEl.classList.remove('hidden');
+      formWrap.classList.add('opacity-60');
+    } else {
+      emptyEl.classList.add('hidden');
+      formWrap.classList.remove('opacity-60');
+      listEl.innerHTML = cart.map((item, idx) => `
+        <div class="flex items-center gap-3 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+          ${item.image
+            ? `<img src="${item.image}" alt="${item.name}" class="w-14 h-14 rounded-lg object-cover border border-slate-200 shrink-0">`
+            : `<div class="w-14 h-14 rounded-lg bg-slate-200 flex items-center justify-center text-slate-600 text-lg shrink-0">🧴</div>`}
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-bold text-slate-900 truncate">${item.name}</p>
+            <p class="text-xs text-slate-500">${item.category} · <span class="font-mono">${formatMoney(item.price)}</span></p>
+            <div class="flex items-center gap-2 mt-2">
+              <button type="button" data-ls-qty="${idx}" data-delta="-1" class="w-7 h-7 rounded-md bg-white border border-slate-300 text-slate-800 font-bold hover:bg-slate-100">-</button>
+              <span class="w-6 text-center text-xs font-bold font-mono">${item.qty}</span>
+              <button type="button" data-ls-qty="${idx}" data-delta="1" class="w-7 h-7 rounded-md bg-white border border-slate-300 text-slate-800 font-bold hover:bg-slate-100">+</button>
+              <button type="button" data-ls-remove="${idx}" class="mr-auto text-xs font-bold text-rose-700 hover:underline">حذف</button>
+            </div>
+          </div>
+          <div class="text-left font-mono text-sm font-bold text-slate-900 shrink-0">
+            ${formatMoney(item.price * item.qty)}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    const subEl = document.getElementById('ls-sum-subtotal');
+    const discRow = document.getElementById('ls-sum-discount-row');
+    const discEl = document.getElementById('ls-sum-discount');
+    const giftEl = document.getElementById('ls-sum-gift');
+    const totEl = document.getElementById('ls-sum-total');
+
+    if (subEl) subEl.textContent = formatMoney(subtotal);
+    if (discRow && discEl) {
+      if (discount > 0) {
+        discRow.classList.remove('hidden');
+        discEl.textContent = `-${formatMoney(discount)}`;
+      } else {
+        discRow.classList.add('hidden');
+      }
+    }
+    if (giftEl) {
+      giftEl.textContent = giftChecked
+        ? (subtotal >= 1000 ? 'مجاني' : (subtotal === 0 ? '0 ج.م' : formatMoney(giftFee)))
+        : 'بدون تغليف';
+    }
+    if (totEl) totEl.textContent = formatMoney(total);
+  }
+
+  function injectCartUI() {
+    if (document.getElementById('ls-cart-overlay')) return;
+
+    const wrapper = document.createElement('div');
+    wrapper.dir = 'rtl';
+    wrapper.innerHTML = `
+      <!-- Persistent Floating Cart Button Visible Across All Pages -->
+      <div class="fixed bottom-5 left-5 z-40 flex items-center gap-2">
+        <a href="factory.html" class="hidden sm:inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-3 rounded-full shadow-lg border border-slate-700 transition-colors">
+          <span>بوابة المصنع</span>
+        </a>
+        <button id="ls-floating-cart-btn" type="button" class="inline-flex items-center gap-2.5 bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold px-5 py-3 rounded-full shadow-xl border border-sky-500 transition-transform active:scale-95">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+          <span>السلة (<span id="ls-floating-count">0</span>)</span>
+          <span class="opacity-60">|</span>
+          <span id="ls-floating-total" class="font-mono text-xs">0 ج.م</span>
+        </button>
+      </div>
+
+      <!-- Add-to-Cart Toast -->
+      <div id="ls-cart-toast" role="status" class="hidden fixed top-24 left-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-3 text-sm">
+        <span id="ls-cart-toast-text" class="font-bold">تمت الإضافة للسلة</span>
+        <button id="ls-toast-open-cart" type="button" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs px-3 py-1.5 rounded-lg">عرض السلة</button>
+      </div>
+
+      <!-- Slide-Over Cart & Multi-Type Purchase Drawer -->
+      <div id="ls-cart-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex justify-end">
+        <div role="dialog" aria-modal="true" aria-label="سلة المشتريات وإتمام الطلب" class="bg-white w-full max-w-lg h-full flex flex-col shadow-2xl border-r border-slate-200 overflow-hidden">
+          <!-- Drawer Header -->
+          <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-4 shrink-0">
+            <div>
+              <h2 class="text-lg font-bold">سلة المشتريات وإتمام الطلب</h2>
+              <p id="ls-drawer-count" class="text-xs text-slate-300 mt-0.5">0 منتج</p>
+            </div>
+            <button id="ls-close-drawer" type="button" aria-label="إغلاق السلة" class="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white font-bold">✕</button>
+          </div>
+
+          <!-- Drawer Scroll Content -->
+          <div class="flex-1 overflow-y-auto p-5 space-y-5">
+            <!-- Items -->
+            <div id="ls-drawer-items" class="space-y-3"></div>
+            <div id="ls-drawer-empty" class="py-8 text-center border border-dashed border-slate-300 rounded-xl bg-slate-50">
+              <p class="text-sm font-bold text-slate-700">سلة المشتريات فارغة حالياً</p>
+              <p class="text-xs text-slate-500 mt-1">أضف أي عطر من الصفحة وسوف يظهر هنا لإتمام الشراء وإرساله للمصنع.</p>
+            </div>
+
+            <!-- Checkout Form (All Purchase Types) -->
+            <form id="ls-checkout-section" class="space-y-4 border-t border-slate-200 pt-4" novalidate>
+              <h3 class="text-sm font-bold text-slate-900">تفاصيل الشراء والتجهيز بالمصنع</h3>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="ls-customer-name" class="block text-xs font-bold text-slate-700 mb-1">اسم العميل *</label>
+                  <input id="ls-customer-name" type="text" required placeholder="الاسم بالكامل" class="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+                </div>
+                <div>
+                  <label for="ls-customer-phone" class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف *</label>
+                  <input id="ls-customer-phone" type="tel" required placeholder="01012345678" dir="ltr" class="w-full h-10 px-3 text-sm font-mono bg-white border border-slate-300 rounded-lg text-right focus:outline-none focus:ring-2 focus:ring-sky-600">
+                </div>
+              </div>
+
+              <div>
+                <label for="ls-customer-address" class="block text-xs font-bold text-slate-700 mb-1">العنوان / المحافظة</label>
+                <input id="ls-customer-address" type="text" placeholder="مثال: القاهرة - مدينة نصر" class="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="ls-purchase-type" class="block text-xs font-bold text-slate-700 mb-1">نوع عملية الشراء</label>
+                  <select id="ls-purchase-type" class="w-full h-10 px-3 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+                    <option value="شراء فوري (قطاعي)">شراء فوري (قطاعي)</option>
+                    <option value="طلب جملة / كميات">طلب جملة / كميات (خصم 10%)</option>
+                    <option value="طلب تصنيع وتركيب خاص">طلب تصنيع وتركيب خاص</option>
+                    <option value="طلب هدية وتغليف فاخر">طلب هدية وتغليف فاخر</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="ls-payment-method" class="block text-xs font-bold text-slate-700 mb-1">طريقة الدفع</label>
+                  <select id="ls-payment-method" class="w-full h-10 px-3 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+                    <option value="الدفع عند الاستلام">الدفع عند الاستلام</option>
+                    <option value="بطاقة بنكية">بطاقة بنكية (فيزا / ماستركارد)</option>
+                    <option value="تحويل إنستاباي">تحويل إنستاباي (InstaPay)</option>
+                    <option value="فودافون كاش">فودافون كاش</option>
+                    <option value="دفع آجل (تعاقد جملة)">دفع آجل (تعاقد جملة)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="ls-bottle-size" class="block text-xs font-bold text-slate-700 mb-1">حجم العبوة للتعبئة</label>
+                  <select id="ls-bottle-size" class="w-full h-10 px-3 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+                    <option value="100 مل (قياسي)">100 مل (قياسي)</option>
+                    <option value="50 مل (تراڤل)">50 مل (تراڤل)</option>
+                    <option value="200 مل (حجم عائلي)">200 مل (حجم عائلي)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="ls-concentration" class="block text-xs font-bold text-slate-700 mb-1">تركيز العطر بالمصنع</label>
+                  <select id="ls-concentration" class="w-full h-10 px-3 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+                    <option value="تركيز قياسي 20% (Eau de Parfum)">تركيز قياسي 20%</option>
+                    <option value="تركيز عالي 30% (Extrait)">تركيز عالي 30%</option>
+                    <option value="زيت عطري نقي 100%">زيت عطري نقي 100%</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label for="ls-order-notes" class="block text-xs font-bold text-slate-700 mb-1">ملاحظات للمصنع (اختياري)</label>
+                <textarea id="ls-order-notes" rows="2" placeholder="مثال: كتابة اسم العميل على الزجاجة أو تعديل نسبة المسك..." class="w-full p-2.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600"></textarea>
+              </div>
+
+              <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <input id="ls-gift-wrap" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-sky-700">
+                <span>إضافة تغليف هدايا فاخر (50 ج.م · مجاني للطلبات فوق 1,000 ج.م)</span>
+              </label>
+
+              <!-- Totals Box -->
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5 text-xs">
+                <div class="flex justify-between text-slate-600">
+                  <span>المجموع الفرعي</span>
+                  <span id="ls-sum-subtotal" class="font-mono font-bold">0 ج.م</span>
+                </div>
+                <div id="ls-sum-discount-row" class="hidden flex justify-between text-emerald-700 font-bold">
+                  <span>خصم الجملة (10%)</span>
+                  <span id="ls-sum-discount" class="font-mono">-0 ج.م</span>
+                </div>
+                <div class="flex justify-between text-slate-600">
+                  <span>التغليف</span>
+                  <span id="ls-sum-gift" class="font-mono">بدون تغليف</span>
+                </div>
+                <div class="flex justify-between items-center border-t border-slate-200 pt-2 text-sm font-bold text-slate-900">
+                  <span>الإجمالي النهائي</span>
+                  <span id="ls-sum-total" class="font-mono text-base text-sky-800">0 ج.م</span>
+                </div>
+              </div>
+
+              <div id="ls-checkout-error" role="alert" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+
+              <button id="ls-submit-order-btn" type="submit" class="w-full py-3.5 px-5 bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold rounded-xl shadow-md transition-colors">
+                إتمام الشراء وإرسال الطلب للمصنع
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(wrapper);
+
+    // Wire drawer events
+    document.getElementById('ls-floating-cart-btn').addEventListener('click', openDrawer);
+    document.getElementById('ls-toast-open-cart').addEventListener('click', openDrawer);
+    document.getElementById('ls-close-drawer').addEventListener('click', closeDrawer);
+    document.getElementById('ls-cart-overlay').addEventListener('click', (e) => {
+      if (e.target.id === 'ls-cart-overlay') closeDrawer();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeDrawer();
+    });
+
+    document.getElementById('ls-drawer-items').addEventListener('click', (e) => {
+      const qtyBtn = e.target.closest('[data-ls-qty]');
+      if (qtyBtn) {
+        updateQty(Number(qtyBtn.dataset.lsQty), Number(qtyBtn.dataset.delta));
+        return;
+      }
+      const remBtn = e.target.closest('[data-ls-remove]');
+      if (remBtn) {
+        removeItem(Number(remBtn.dataset.lsRemove));
+      }
+    });
+
+    document.getElementById('ls-purchase-type').addEventListener('change', renderDrawerBody);
+    document.getElementById('ls-gift-wrap').addEventListener('change', renderDrawerBody);
+
+    document.getElementById('ls-checkout-section').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById('ls-checkout-error');
+      errBox.classList.add('hidden');
+
+      const { cart, subtotal, discount, giftChecked, giftFee, total, purchaseType } = calculateTotals();
+      if (cart.length === 0) {
+        errBox.textContent = 'السلة فارغة! أضف عطراً واحداً على الأقل لإتمام الطلب.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const customerName = document.getElementById('ls-customer-name').value.trim();
+      const customerPhone = document.getElementById('ls-customer-phone').value.trim();
+      const customerAddress = document.getElementById('ls-customer-address').value.trim() || 'غير محدد';
+      const paymentMethod = document.getElementById('ls-payment-method').value;
+      const bottleSize = document.getElementById('ls-bottle-size').value;
+      const concentration = document.getElementById('ls-concentration').value;
+      const notes = document.getElementById('ls-order-notes').value.trim();
+
+      if (!customerName || !customerPhone) {
+        errBox.textContent = 'يرجى كتابة اسم العميل ورقم الهاتف قبل إرسال الطلب للمصنع.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const submitBtn = document.getElementById('ls-submit-order-btn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'جاري إرسال الطلب للمصنع...';
+
+      const payload = {
+        sourcePage: getPageLabel(),
+        customerName,
+        customerPhone,
+        customerAddress,
+        purchaseType,
+        paymentMethod,
+        bottleSize,
+        concentration,
+        giftWrap: giftChecked,
+        notes,
+        items: cart,
+        subtotal,
+        discount,
+        giftFee,
+        total
+      };
+
+      let createdOrder = null;
+      try {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          const data = await res.json();
+          createdOrder = data.order;
+        }
+      } catch { /* fallback below */ }
+
+      if (!createdOrder) {
+        createdOrder = {
+          ...payload,
+          id: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
+          createdAt: new Date().toISOString(),
+          status: 'جديد في الانتظار',
+          factoryNotes: ''
+        };
+      }
+
+      // Mirror in localStorage backup as well
+      try {
+        const existing = JSON.parse(localStorage.getItem(ORDERS_BACKUP_KEY) || '[]');
+        const list = Array.isArray(existing) ? existing : [];
+        if (!list.some((o) => o.id === createdOrder.id)) {
+          list.unshift(createdOrder);
+          localStorage.setItem(ORDERS_BACKUP_KEY, JSON.stringify(list));
+        }
+      } catch { /* ignore */ }
+
+      // Clear cart and redirect to Factory page
+      saveCart([]);
+      syncCartBadges();
+      window.location.href = `factory.html?newOrder=${encodeURIComponent(createdOrder.id)}`;
+    });
+  }
+
+  function wireHeaderCartAndNav() {
+    const headerCart = document.querySelector('header a[href="shopping.html"]');
+    if (headerCart) {
+      headerCart.addEventListener('click', (e) => {
+        e.preventDefault();
+        openDrawer();
+      });
+    }
+  }
+
+  function parsePriceFromCard(card) {
+    const text = card.textContent || '';
+    const match = text.match(/(\d+)\s*ج\.م/) || text.match(/ج\.م\s*(\d+)/);
+    if (match) return parseInt(match[1], 10);
+    return 550;
+  }
+
+  function wireProductCards() {
+    // Find product cards across index, home, men, women, kids, older people, shopping
+    const cardSelectors = [
+      '#best-sellers .grid > div',
+      'main .grid > div',
+      '#older .grid > div',
+      '#men .grid > div',
+      '#women .grid > div',
+      '#kids .grid > div'
+    ];
+    const seen = new Set();
+
+    cardSelectors.forEach((selector) => {
+      document.querySelectorAll(selector).forEach((card) => {
+        if (seen.has(card)) return;
+        seen.add(card);
+
+        const titleEl = card.querySelector('h3');
+        if (!titleEl) return;
+        const name = titleEl.textContent.trim();
+        const imgEl = card.querySelector('img');
+        const image = imgEl ? imgEl.getAttribute('src') : '';
+        const price = parsePriceFromCard(card);
+
+        let sectionCategory = getPageLabel();
+        if (card.closest('#older')) sectionCategory = 'عطور كبار السن';
+        else if (card.closest('#men')) sectionCategory = 'عطور الرجال';
+        else if (card.closest('#women')) sectionCategory = 'عطور النساء';
+        else if (card.closest('#kids')) sectionCategory = 'عطور الأطفال';
+
+        let actionBtn = card.querySelector('a[href="shopping.html"], button');
+        if (!actionBtn) {
+          // For cards without buttons (e.g., Kids section on shopping.html or خلاصة الصندل)
+          actionBtn = document.createElement('button');
+          actionBtn.type = 'button';
+          actionBtn.className = 'mt-4 w-full bg-sky-600 hover:bg-sky-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition-colors';
+          actionBtn.textContent = 'أضف للسلة';
+          card.appendChild(actionBtn);
+        } else if (actionBtn.tagName === 'A') {
+          actionBtn.textContent = 'أضف للسلة';
+        }
+
+        actionBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          addToCart({ name, price, image, category: sectionCategory });
+          const originalHTML = actionBtn.innerHTML;
+          actionBtn.textContent = 'تمت الإضافة ✓';
+          setTimeout(() => {
+            actionBtn.innerHTML = originalHTML;
+          }, 1200);
+        });
+      });
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    injectCartUI();
+    wireHeaderCartAndNav();
+    wireProductCards();
+    syncCartBadges();
+  });
+})();
