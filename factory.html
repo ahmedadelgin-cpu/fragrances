@@ -159,9 +159,10 @@
 
     <!-- Cloud Database Auth Banner -->
     <div id="cloud-auth-banner" class="hidden bg-sky-50 border border-sky-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div class="space-y-1">
+      <div class="space-y-1.5">
         <p id="cloud-auth-title" class="text-sm font-bold text-sky-950">ربط حساب المصنع بقاعدة البيانات السحابية</p>
-        <p id="cloud-auth-desc" class="text-xs text-sky-800">للاطلاع على جميع طلبات العملاء الواردة من أي جهاز وتحديث مراحل التصنيع، سجّل الدخول بحساب الإدارة المعتمد.</p>
+        <p id="cloud-auth-desc" class="text-xs text-sky-800">للاطلاع على جميع طلبات العملاء الواردة من أي جهاز وتحديث مراحل التصنيع لحظياً، سجّل الدخول بحساب الإدارة المعتمد (Ahmed.adelgin@gmail.com).</p>
+        <p id="cloud-auth-error" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5 mt-1"></p>
       </div>
       <button id="cloud-google-signin-btn" type="button" class="px-5 py-2.5 text-xs font-bold bg-sky-700 hover:bg-sky-800 text-white rounded-xl whitespace-nowrap shrink-0 transition-colors">
         تسجيل الدخول بحساب الإدارة (Google)
@@ -172,10 +173,11 @@
     <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
       <div class="p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div class="space-y-2">
-          <div class="flex items-center gap-2 text-xs font-medium text-sky-800">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-sky-800">
             <span>خط الإنتاج والتعبئة</span>
             <span aria-hidden="true">·</span>
             <span>تحديث مباشر مع صفحات المتجر</span>
+            <span id="cloud-connected-pill" class="hidden px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">متصل بالسحابة ✓</span>
           </div>
           <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900">
             لوحة طلبات المصنع والتفاصيل التشغيلية
@@ -186,6 +188,9 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <button id="cloud-switch-account-btn" type="button" class="hidden min-h-[42px] px-4 py-2 text-xs font-bold bg-sky-50 border border-sky-200 hover:bg-sky-100 text-sky-800 rounded-lg transition-colors">
+            تبديل حساب Google
+          </button>
           <button id="refresh-orders-btn" type="button" class="min-h-[42px] px-4 py-2 text-xs font-bold bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 rounded-lg transition-colors">
             تحديث الطلبات
           </button>
@@ -438,7 +443,10 @@
 
     let fbMod = null;
     let authUnsub = null;
+    let ordersUnsub = null;
     let currentCloudUser = null;
+    let cloudReady = false;
+    let knownOrderIds = new Set();
 
     async function ensureFb() {
       if (!fbMod) {
@@ -447,9 +455,19 @@
       return fbMod;
     }
 
+    function stopOrdersListener() {
+      if (ordersUnsub) {
+        ordersUnsub();
+        ordersUnsub = null;
+      }
+    }
+
     function lockFactoryUI() {
       factoryToken = null;
       orders = [];
+      cloudReady = false;
+      knownOrderIds = new Set();
+      stopOrdersListener();
       if (authUnsub) {
         authUnsub();
         authUnsub = null;
@@ -470,10 +488,10 @@
       if (!authUnsub) {
         authUnsub = await fb.subscribeFactoryAuth(async (user) => {
           currentCloudUser = user;
-          await fetchOrders();
+          await startCloudOrdersSync();
         });
       } else {
-        await fetchOrders();
+        await startCloudOrdersSync();
       }
     }
 
@@ -516,45 +534,114 @@
       }
     }
 
-    async function fetchOrders() {
-      if (!factoryToken) return;
+    function showCloudAuthRequired(errMessage) {
+      cloudReady = false;
+      orders = [];
+      stopOrdersListener();
       const cloudBanner = document.getElementById('cloud-auth-banner');
       const cloudTitle = document.getElementById('cloud-auth-title');
       const cloudDesc = document.getElementById('cloud-auth-desc');
-      const loadingEl = document.getElementById('orders-loading');
-      loadingEl.classList.remove('hidden');
+      const cloudErr = document.getElementById('cloud-auth-error');
+      const connectedPill = document.getElementById('cloud-connected-pill');
+      const switchBtn = document.getElementById('cloud-switch-account-btn');
 
-      try {
-        const fb = await ensureFb();
-        orders = await fb.listFactoryOrders();
-        cloudBanner.classList.add('hidden');
+      connectedPill.classList.add('hidden');
+      switchBtn.classList.add('hidden');
+      document.getElementById('orders-loading').classList.add('hidden');
+      document.getElementById('orders-table-wrap').classList.add('hidden');
+      document.getElementById('orders-empty').classList.add('hidden');
 
-        const params = new URLSearchParams(window.location.search);
-        const newOrderId = params.get('newOrder');
-        if (newOrderId && orders.some((o) => o.id === newOrderId)) {
-          const banner = document.getElementById('new-order-banner');
-          document.getElementById('new-order-banner-text').textContent =
-            `وصل الطلب رقم ${newOrderId} من المتجر بكامل التفاصيل وهو جاهز الآن للتصنيع والتجهيز بالمصنع.`;
-          banner.classList.remove('hidden');
-          document.getElementById('open-new-order-btn').onclick = () => openWorkOrder(newOrderId);
-          document.getElementById('dismiss-new-order-btn').onclick = () => banner.classList.add('hidden');
-        }
-      } catch (err) {
-        orders = [];
-        const msg = err && err.message ? err.message : '';
-        if (msg === 'AUTH_REQUIRED' || !currentCloudUser) {
-          cloudTitle.textContent = 'ربط حساب المصنع بقاعدة البيانات السحابية';
-          cloudDesc.textContent = 'يرجى تسجيل الدخول بحساب Google المعتمد لعرض جميع الطلبات الواردة من كل الأجهزة.';
-        } else {
-          cloudTitle.textContent = 'حساب Google الحالي غير مخول للوصول لطلبات المصنع';
-          cloudDesc.textContent = `الحساب الحالي (${currentCloudUser.email || ''}) لا يملك صلاحية الإدارة. يرجى تسجيل الدخول بالحساب المعتمد.`;
-        }
-        cloudBanner.classList.remove('hidden');
+      if (!currentCloudUser) {
+        cloudTitle.textContent = 'ربط حساب المصنع بقاعدة البيانات السحابية';
+        cloudDesc.textContent = 'سجّل الدخول بحساب Google المعتمد (Ahmed.adelgin@gmail.com) لعرض الطلبات الواردة من كل الأجهزة في لوحة المصنع.';
+      } else {
+        cloudTitle.textContent = 'الحساب الحالي غير مخول لعرض طلبات المصنع';
+        cloudDesc.textContent = `الحساب المتصل (${currentCloudUser.email || ''}) لا يملك صلاحية الإدارة. يرجى تسجيل الدخول بحساب الإدارة المعتمد (Ahmed.adelgin@gmail.com).`;
+      }
+      if (errMessage) {
+        cloudErr.textContent = errMessage;
+        cloudErr.classList.remove('hidden');
+      } else {
+        cloudErr.classList.add('hidden');
+      }
+      cloudBanner.classList.remove('hidden');
+      renderKPIs();
+    }
+
+    function handleOrdersUpdate(nextOrders) {
+      const prevIds = knownOrderIds;
+      const hadInitial = cloudReady;
+      cloudReady = true;
+      orders = Array.isArray(nextOrders) ? nextOrders : [];
+      knownOrderIds = new Set(orders.map((o) => o.id));
+
+      document.getElementById('cloud-auth-banner').classList.add('hidden');
+      document.getElementById('cloud-auth-error').classList.add('hidden');
+      document.getElementById('cloud-connected-pill').classList.remove('hidden');
+      document.getElementById('cloud-switch-account-btn').classList.remove('hidden');
+      document.getElementById('orders-loading').classList.add('hidden');
+
+      const params = new URLSearchParams(window.location.search);
+      const newOrderId = params.get('newOrder');
+      const liveArrived = hadInitial ? orders.find((o) => !prevIds.has(o.id)) : null;
+      const highlightOrder = (newOrderId && orders.find((o) => o.id === newOrderId)) || liveArrived;
+
+      if (highlightOrder) {
+        const banner = document.getElementById('new-order-banner');
+        document.getElementById('new-order-banner-text').textContent =
+          `وصل الطلب رقم ${highlightOrder.id} (${highlightOrder.customerName}) بكامل التفاصيل وهو جاهز الآن للتصنيع والتجهيز بالمصنع.`;
+        banner.classList.remove('hidden');
+        document.getElementById('open-new-order-btn').onclick = () => openWorkOrder(highlightOrder.id);
+        document.getElementById('dismiss-new-order-btn').onclick = () => banner.classList.add('hidden');
       }
 
-      loadingEl.classList.add('hidden');
       renderKPIs();
       renderTable();
+    }
+
+    async function startCloudOrdersSync() {
+      if (!factoryToken) return;
+      stopOrdersListener();
+      if (!currentCloudUser) {
+        showCloudAuthRequired('');
+        return;
+      }
+
+      document.getElementById('orders-loading').classList.remove('hidden');
+      try {
+        const fb = await ensureFb();
+        ordersUnsub = await fb.subscribeFactoryOrders(
+          (liveOrders) => {
+            handleOrdersUpdate(liveOrders);
+          },
+          () => {
+            showCloudAuthRequired('تعذر تحميل الطلبات السحابية بهذا الحساب. تأكد من تسجيل الدخول بحساب الإدارة المعتمد.');
+          }
+        );
+      } catch (err) {
+        const msg = err && err.message ? err.message : '';
+        if (msg === 'AUTH_REQUIRED') {
+          showCloudAuthRequired('');
+        } else {
+          showCloudAuthRequired('تعذر الاتصال بقاعدة البيانات السحابية.');
+        }
+      }
+    }
+
+    async function fetchOrders() {
+      if (!factoryToken) return;
+      if (!currentCloudUser) {
+        showCloudAuthRequired('');
+        return;
+      }
+      document.getElementById('orders-loading').classList.remove('hidden');
+      try {
+        const fb = await ensureFb();
+        const latest = await fb.listFactoryOrders();
+        handleOrdersUpdate(latest);
+      } catch {
+        showCloudAuthRequired('تعذر تحميل الطلبات السحابية بهذا الحساب. تأكد من تسجيل الدخول بحساب الإدارة المعتمد.');
+      }
     }
 
     function renderKPIs() {
@@ -913,14 +1000,29 @@
       }, 1400);
     });
 
-    document.getElementById('cloud-google-signin-btn').addEventListener('click', async () => {
+    async function triggerGoogleAdminSignIn() {
+      const errBox = document.getElementById('cloud-auth-error');
+      errBox.classList.add('hidden');
       try {
         const fb = await ensureFb();
         await fb.signInFactoryAdmin();
       } catch (err) {
-        console.error('Google Sign-In error:', err);
+        const code = err && err.code ? err.code : '';
+        if (code === 'auth/unauthorized-domain') {
+          errBox.textContent = 'هذا النطاق غير مضاف بعد في Firebase Authentication -> Authorized domains. أضف رابط الموقع في إعدادات Firebase Auth ثم أعد المحاولة.';
+        } else if (code === 'auth/popup-blocked') {
+          errBox.textContent = 'المتصفح حظر نافذة تسجيل الدخول. يرجى السماح بالنوافذ المنبثقة لهذا الموقع ثم المحاولة مجدداً.';
+        } else if (code !== 'auth/popup-closed-by-user') {
+          errBox.textContent = 'تعذر تسجيل الدخول عبر Google. يرجى المحاولة مرة أخرى.';
+        }
+        if (errBox.textContent) {
+          errBox.classList.remove('hidden');
+        }
       }
-    });
+    }
+
+    document.getElementById('cloud-google-signin-btn').addEventListener('click', triggerGoogleAdminSignIn);
+    document.getElementById('cloud-switch-account-btn').addEventListener('click', triggerGoogleAdminSignIn);
 
     document.getElementById('auth-retry-btn').addEventListener('click', initAuthGate);
 

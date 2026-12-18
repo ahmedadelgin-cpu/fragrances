@@ -13,8 +13,8 @@ import {
   getDoc,
   getDocFromServer,
   getDocs,
+  onSnapshot,
   query,
-  orderBy,
   limit,
   writeBatch,
   serverTimestamp
@@ -361,6 +361,20 @@ export async function signOutFactoryAdmin() {
   await signOut(auth);
 }
 
+function mapFactoryOrdersSnapshot(snap) {
+  return snap.docs
+    .map((d) => {
+      const data = d.data();
+      return {
+        ...data,
+        id: data.id || d.id,
+        createdAt: timestampToIso(data.createdAt),
+        updatedAt: timestampToIso(data.updatedAt)
+      };
+    })
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+}
+
 export async function listFactoryOrders() {
   const { db, auth } = await initFirebase();
   const user = auth.currentUser;
@@ -369,20 +383,35 @@ export async function listFactoryOrders() {
   }
   const path = 'orders';
   try {
-    const q = query(collection(db, 'orders'), orderBy('createdAt', 'desc'), limit(100));
+    const q = query(collection(db, 'orders'), limit(100));
     const snap = await getDocs(q);
-    return snap.docs.map((d) => {
-      const data = d.data();
-      return {
-        ...data,
-        id: data.id || d.id,
-        createdAt: timestampToIso(data.createdAt),
-        updatedAt: timestampToIso(data.updatedAt)
-      };
-    });
+    return mapFactoryOrdersSnapshot(snap);
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path, auth);
   }
+}
+
+export async function subscribeFactoryOrders(onData, onError) {
+  const { db, auth } = await initFirebase();
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('AUTH_REQUIRED');
+  }
+  const path = 'orders';
+  const q = query(collection(db, 'orders'), limit(100));
+  return onSnapshot(
+    q,
+    (snap) => {
+      onData(mapFactoryOrdersSnapshot(snap));
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, path, auth);
+      } catch (wrapped) {
+        if (typeof onError === 'function') onError(wrapped);
+      }
+    }
+  );
 }
 
 export async function updateFactoryOrder(orderId, patch) {
@@ -434,6 +463,7 @@ if (typeof window !== 'undefined') {
     signInFactoryAdmin,
     signOutFactoryAdmin,
     listFactoryOrders,
+    subscribeFactoryOrders,
     updateFactoryOrder,
     deleteFactoryOrder
   };
