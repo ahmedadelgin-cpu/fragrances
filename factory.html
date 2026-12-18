@@ -289,7 +289,7 @@
               <th class="py-3.5 px-4 whitespace-nowrap">العطور والمواصفات</th>
               <th class="py-3.5 px-4 whitespace-nowrap">الإجمالي</th>
               <th class="py-3.5 px-4 whitespace-nowrap">مرحلة التصنيع</th>
-              <th class="py-3.5 px-4 whitespace-nowrap">أمر التشغيل</th>
+              <th class="py-3.5 px-4 whitespace-nowrap">أمر التشغيل والإجراءات</th>
             </tr>
           </thead>
           <tbody id="orders-tbody" class="divide-y divide-slate-200">
@@ -315,9 +315,11 @@
   <!-- Factory Work Order Details Modal -->
   <div id="work-order-modal" role="dialog" aria-modal="true" aria-labelledby="wo-title" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm p-4 sm:p-6 overflow-y-auto flex items-start justify-center">
     <div id="work-order-sheet" class="bg-white border border-slate-200 rounded-2xl max-w-3xl w-full my-6 overflow-hidden shadow-2xl">
-      <div class="no-print px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-4">
+      <div class="no-print px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <span class="text-xs font-bold text-slate-700">بطاقة أمر تشغيل وتصنيع بالمصنع</span>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="wo-edit-btn" type="button" class="px-3.5 py-2 text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-lg transition-colors">تعديل البيانات</button>
+          <button id="wo-delete-btn" type="button" class="px-3.5 py-2 text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 rounded-lg transition-colors">حذف الطلب</button>
           <button id="wo-print-btn" type="button" class="px-4 py-2 text-xs font-bold bg-sky-700 hover:bg-sky-800 text-white rounded-lg">طباعة أمر التشغيل</button>
           <button id="wo-close-btn" type="button" class="px-4 py-2 text-xs font-bold bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 rounded-lg">إغلاق</button>
         </div>
@@ -406,11 +408,189 @@
     </div>
   </div>
 
+  <!-- Edit Order Modal -->
+  <div id="edit-order-modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title" class="hidden no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm p-4 sm:p-6 overflow-y-auto flex items-start justify-center">
+    <form id="edit-order-form" class="bg-white border border-slate-200 rounded-2xl max-w-3xl w-full my-6 overflow-hidden shadow-2xl" novalidate>
+      <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-4">
+        <div>
+          <h2 id="edit-modal-title" class="font-display text-base font-bold text-slate-900">تعديل بيانات الطلب</h2>
+          <p id="edit-modal-subtitle" class="font-mono text-xs text-slate-500 mt-0.5 tabular-nums">ORD-0000</p>
+        </div>
+        <button id="edit-close-btn" type="button" class="px-3.5 py-2 text-xs font-bold bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 rounded-lg">إغلاق</button>
+      </div>
+
+      <div class="p-6 space-y-6">
+        <!-- Customer Details -->
+        <div class="space-y-3">
+          <h3 class="text-xs font-bold text-sky-900 border-b border-slate-200 pb-2">بيانات العميل</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="edit-cust-name" class="block text-xs font-bold text-slate-700 mb-1">اسم العميل *</label>
+              <input id="edit-cust-name" type="text" required maxlength="120" class="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+            </div>
+            <div>
+              <label for="edit-cust-phone" class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف *</label>
+              <input id="edit-cust-phone" type="tel" required maxlength="40" dir="ltr" class="w-full h-10 px-3 text-sm font-mono bg-white border border-slate-300 rounded-lg text-right focus:outline-none focus:ring-2 focus:ring-sky-600">
+            </div>
+          </div>
+          <div>
+            <label for="edit-cust-addr" class="block text-xs font-bold text-slate-700 mb-1">العنوان / المحافظة *</label>
+            <input id="edit-cust-addr" type="text" required maxlength="200" class="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+          </div>
+        </div>
+
+        <!-- Order Specs -->
+        <div class="space-y-3">
+          <h3 class="text-xs font-bold text-sky-900 border-b border-slate-200 pb-2">تفاصيل الشراء ومواصفات التصنيع</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div>
+              <label for="edit-purchase-type" class="block text-xs font-bold text-slate-700 mb-1">نوع الشراء</label>
+              <select id="edit-purchase-type" class="w-full h-10 px-3 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+                <option value="شراء فوري (قطاعي)">شراء فوري (قطاعي)</option>
+                <option value="طلب جملة / كميات">طلب جملة / كميات</option>
+                <option value="طلب تصنيع وتركيب خاص">طلب تصنيع وتركيب خاص</option>
+                <option value="طلب هدية وتغليف فاخر">طلب هدية وتغليف فاخر</option>
+              </select>
+            </div>
+            <div>
+              <label for="edit-payment" class="block text-xs font-bold text-slate-700 mb-1">طريقة الدفع</label>
+              <select id="edit-payment" class="w-full h-10 px-3 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+                <option value="الدفع عند الاستلام">الدفع عند الاستلام</option>
+                <option value="بطاقة بنكية">بطاقة بنكية</option>
+                <option value="تحويل إنستاباي">تحويل إنستاباي</option>
+                <option value="فودافون كاش">فودافون كاش</option>
+                <option value="دفع آجل (تعاقد جملة)">دفع آجل (تعاقد جملة)</option>
+              </select>
+            </div>
+            <div>
+              <label for="edit-status" class="block text-xs font-bold text-slate-700 mb-1">مرحلة التصنيع</label>
+              <select id="edit-status" class="w-full h-10 px-3 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+                <option value="جديد في الانتظار">جديد في الانتظار</option>
+                <option value="قيد التركيب والتصنيع">قيد التركيب والتصنيع</option>
+                <option value="جاري التعبئة والتغليف">جاري التعبئة والتغليف</option>
+                <option value="جاهز للتسليم">جاهز للتسليم</option>
+                <option value="تم التسليم">تم التسليم</option>
+              </select>
+            </div>
+            <div>
+              <label for="edit-bottle-size" class="block text-xs font-bold text-slate-700 mb-1">حجم العبوة</label>
+              <input id="edit-bottle-size" type="text" list="bottle-size-options" maxlength="60" class="w-full h-10 px-3 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+              <datalist id="bottle-size-options">
+                <option value="100 مل (قياسي)">
+                <option value="50 مل (تراڤل)">
+                <option value="200 مل (حجم عائلي)">
+              </datalist>
+            </div>
+            <div>
+              <label for="edit-concentration" class="block text-xs font-bold text-slate-700 mb-1">تركيز العطر</label>
+              <input id="edit-concentration" type="text" list="concentration-options" maxlength="80" class="w-full h-10 px-3 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+              <datalist id="concentration-options">
+                <option value="تركيز قياسي 20% (Eau de Parfum)">
+                <option value="تركيز عالي 30% (Extrait)">
+                <option value="زيت عطري نقي 100%">
+              </datalist>
+            </div>
+            <div class="flex items-end pb-2">
+              <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                <input id="edit-gift-wrap" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-sky-700">
+                <span>تغليف هدايا فاخر</span>
+              </label>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="edit-notes" class="block text-xs font-bold text-slate-700 mb-1">ملاحظات العميل</label>
+              <textarea id="edit-notes" rows="2" maxlength="500" class="w-full p-2.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600"></textarea>
+            </div>
+            <div>
+              <label for="edit-factory-notes" class="block text-xs font-bold text-slate-700 mb-1">ملاحظات مسؤول المصنع</label>
+              <textarea id="edit-factory-notes" rows="2" maxlength="500" class="w-full p-2.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Editable Items -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <h3 class="text-xs font-bold text-sky-900">العطور والكميات والأسعار</h3>
+            <button id="edit-add-item-btn" type="button" class="px-3 py-1.5 text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-lg transition-colors">
+              + إضافة عطر للطلب
+            </button>
+          </div>
+          <div id="edit-items-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Financial Totals -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div>
+              <span class="block font-bold text-slate-600 mb-1">المجموع الفرعي</span>
+              <p id="edit-subtotal" class="font-mono text-base font-bold text-slate-900 tabular-nums">0 ج.م</p>
+            </div>
+            <div>
+              <label for="edit-discount" class="block font-bold text-slate-600 mb-1">الخصم (ج.م)</label>
+              <input id="edit-discount" type="number" min="0" step="1" class="w-full h-9 px-2.5 text-xs font-mono font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+            </div>
+            <div>
+              <label for="edit-gift-fee" class="block font-bold text-slate-600 mb-1">رسوم التغليف (ج.م)</label>
+              <input id="edit-gift-fee" type="number" min="0" max="10000" step="1" class="w-full h-9 px-2.5 text-xs font-mono font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+            </div>
+          </div>
+          <div class="flex items-center justify-between border-t border-slate-200 pt-2.5">
+            <span class="text-sm font-bold text-slate-900">الإجمالي النهائي</span>
+            <span id="edit-total" class="font-mono text-xl font-bold text-sky-800 tabular-nums">0 ج.م</span>
+          </div>
+        </div>
+
+        <div id="edit-order-error" role="alert" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
+          <button id="edit-delete-trigger-btn" type="button" class="px-4 py-2.5 text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 rounded-xl transition-colors">
+            حذف هذا الطلب
+          </button>
+          <div class="flex items-center gap-2">
+            <button id="edit-cancel-btn" type="button" class="px-4 py-2.5 text-xs font-bold bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 rounded-xl transition-colors">
+              إلغاء
+            </button>
+            <button id="edit-save-btn" type="submit" class="px-5 py-2.5 text-xs font-bold bg-sky-700 hover:bg-sky-800 text-white rounded-xl transition-colors">
+              حفظ التعديلات
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Delete Order Confirmation Modal -->
+  <div id="delete-order-modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title" class="hidden no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm p-4 flex items-center justify-center">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
+      <div class="space-y-2">
+        <p class="text-xs font-bold text-rose-700">تأكيد إجراء غير قابل للتراجع</p>
+        <h2 id="delete-modal-title" class="font-display text-lg font-bold text-slate-900">حذف الطلب من بوابة المصنع</h2>
+        <p id="delete-modal-desc" class="text-sm text-slate-600">
+          هل أنت متأكد من حذف هذا الطلب نهائياً؟ سيتم إزالة الطلب من لوحة المصنع ومن صفحة متابعة العميل.
+        </p>
+      </div>
+      <div id="delete-order-error" role="alert" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="cancel-delete-order-btn" type="button" class="px-4 py-2.5 text-xs font-bold bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 rounded-xl transition-colors">
+          إلغاء
+        </button>
+        <button id="confirm-delete-order-btn" type="button" class="px-4 py-2.5 text-xs font-bold bg-rose-700 hover:bg-rose-800 text-white rounded-xl transition-colors">
+          تأكيد الحذف نهائياً
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // Token stored strictly in JS memory (never localStorage or sessionStorage)
     let factoryToken = null;
     let orders = [];
     let currentModalOrderId = null;
+    let currentEditOrderId = null;
+    let currentEditItems = [];
+    let currentDeleteOrderId = null;
 
     function escapeHtml(val) {
       return String(val ?? '')
@@ -791,9 +971,17 @@
               </select>
             </td>
             <td class="py-4 px-4 align-top whitespace-nowrap">
-              <button type="button" data-open-wo="${safeId}" class="px-3.5 py-2 text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 rounded-lg transition-colors">
-                عرض التفاصيل
-              </button>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-open-wo="${safeId}" class="px-3 py-1.5 text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 rounded-lg transition-colors">
+                  التفاصيل
+                </button>
+                <button type="button" data-edit-order="${safeId}" class="px-3 py-1.5 text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-lg transition-colors">
+                  تعديل
+                </button>
+                <button type="button" data-delete-order="${safeId}" class="px-3 py-1.5 text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 rounded-lg transition-colors">
+                  حذف
+                </button>
+              </div>
             </td>
           </tr>
         `;
@@ -813,7 +1001,116 @@
         renderTable();
       } catch (err) {
         console.error('Update order error:', err);
+        renderTable();
       }
+    }
+
+    function recalcEditTotals() {
+      const subtotal = currentEditItems.reduce(
+        (sum, item) => sum + Math.max(0, Number(item.price) || 0) * Math.max(1, Math.floor(Number(item.qty) || 1)),
+        0
+      );
+      const discount = Math.max(0, Math.min(subtotal, Math.round(Number(document.getElementById('edit-discount').value) || 0)));
+      const giftFee = Math.max(0, Math.min(10000, Math.round(Number(document.getElementById('edit-gift-fee').value) || 0)));
+      const total = Math.max(0, subtotal - discount + giftFee);
+      document.getElementById('edit-subtotal').textContent = formatMoney(subtotal);
+      document.getElementById('edit-total').textContent = formatMoney(total);
+      return { subtotal, discount, giftFee, total };
+    }
+
+    function autoAdjustEditFees() {
+      const subtotal = currentEditItems.reduce(
+        (sum, item) => sum + Math.max(0, Number(item.price) || 0) * Math.max(1, Math.floor(Number(item.qty) || 1)),
+        0
+      );
+      const purchaseType = document.getElementById('edit-purchase-type').value;
+      const giftChecked = document.getElementById('edit-gift-wrap').checked || purchaseType === 'طلب هدية وتغليف فاخر';
+      const discount = purchaseType === 'طلب جملة / كميات' ? Math.round(subtotal * 0.10) : 0;
+      const giftFee = giftChecked && subtotal > 0 && subtotal < 1000 ? 50 : 0;
+      document.getElementById('edit-discount').value = String(discount);
+      document.getElementById('edit-gift-fee').value = String(giftFee);
+      recalcEditTotals();
+    }
+
+    function renderEditItems() {
+      const list = document.getElementById('edit-items-list');
+      list.innerHTML = currentEditItems.map((item, idx) => `
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end p-3 bg-slate-50 border border-slate-200 rounded-xl">
+          <div class="sm:col-span-4">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">اسم العطر</label>
+            <input type="text" data-edit-item-field="name" data-edit-item-idx="${idx}" value="${escapeHtml(item.name)}" maxlength="120" required class="w-full h-9 px-2.5 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">القسم</label>
+            <input type="text" data-edit-item-field="category" data-edit-item-idx="${idx}" value="${escapeHtml(item.category || 'عام')}" maxlength="60" class="w-full h-9 px-2.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">الكمية</label>
+            <input type="number" min="1" max="500" data-edit-item-field="qty" data-edit-item-idx="${idx}" value="${Number(item.qty) || 1}" class="w-full h-9 px-2.5 text-xs font-mono font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">السعر (ج.م)</label>
+            <input type="number" min="0" step="1" data-edit-item-field="price" data-edit-item-idx="${idx}" value="${Number(item.price) || 0}" class="w-full h-9 px-2.5 text-xs font-mono font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+          </div>
+          <div class="sm:col-span-1 flex justify-end">
+            <button type="button" data-remove-edit-item="${idx}" ${currentEditItems.length <= 1 ? 'disabled' : ''} class="h-9 px-2.5 text-xs font-bold rounded-lg border ${currentEditItems.length <= 1 ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200'}">
+              حذف
+            </button>
+          </div>
+        </div>
+      `).join('');
+      recalcEditTotals();
+    }
+
+    function openEditOrder(orderId) {
+      const o = orders.find((x) => x.id === orderId);
+      if (!o) return;
+      currentEditOrderId = o.id;
+
+      document.getElementById('work-order-modal').classList.add('hidden');
+      document.getElementById('edit-order-error').classList.add('hidden');
+      document.getElementById('edit-modal-subtitle').textContent = `${o.id} · ${o.sourcePage || 'المتجر'}`;
+      document.getElementById('edit-cust-name').value = o.customerName || '';
+      document.getElementById('edit-cust-phone').value = o.customerPhone || '';
+      document.getElementById('edit-cust-addr').value = o.customerAddress || '';
+
+      const purchaseSelect = document.getElementById('edit-purchase-type');
+      if ([...purchaseSelect.options].some((opt) => opt.value === o.purchaseType)) {
+        purchaseSelect.value = o.purchaseType;
+      }
+      const paymentSelect = document.getElementById('edit-payment');
+      if ([...paymentSelect.options].some((opt) => opt.value === o.paymentMethod)) {
+        paymentSelect.value = o.paymentMethod;
+      }
+      document.getElementById('edit-status').value = o.status || 'جديد في الانتظار';
+      document.getElementById('edit-bottle-size').value = o.bottleSize || '100 مل (قياسي)';
+      document.getElementById('edit-concentration').value = o.concentration || 'تركيز قياسي 20% (Eau de Parfum)';
+      document.getElementById('edit-gift-wrap').checked = Boolean(o.giftWrap);
+      document.getElementById('edit-notes').value = o.notes || '';
+      document.getElementById('edit-factory-notes').value = o.factoryNotes || '';
+      document.getElementById('edit-discount').value = String(Number(o.discount) || 0);
+      document.getElementById('edit-gift-fee').value = String(Number(o.giftFee) || 0);
+
+      currentEditItems = (Array.isArray(o.items) && o.items.length > 0 ? o.items : [{ name: 'عطر فاخر', category: 'عام', price: 550, qty: 1, image: '' }]).map((item) => ({
+        name: item.name || '',
+        category: item.category || 'عام',
+        price: Number(item.price) || 0,
+        qty: Math.max(1, Number(item.qty) || 1),
+        image: item.image || ''
+      }));
+
+      renderEditItems();
+      document.getElementById('edit-order-modal').classList.remove('hidden');
+    }
+
+    function openDeleteOrderModal(orderId) {
+      const o = orders.find((x) => x.id === orderId);
+      if (!o) return;
+      currentDeleteOrderId = o.id;
+      document.getElementById('delete-order-error').classList.add('hidden');
+      document.getElementById('delete-modal-desc').textContent =
+        `هل أنت متأكد من حذف الطلب ${o.id} الخاص بالعميل «${o.customerName}» نهائياً؟ سيتم حذفه من بوابة المصنع ومن تتبع العميل.`;
+      document.getElementById('delete-order-modal').classList.remove('hidden');
     }
 
     function openWorkOrder(orderId) {
@@ -1000,13 +1297,32 @@
     });
 
     document.getElementById('orders-tbody').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-open-wo]');
-      if (!btn) return;
-      openWorkOrder(btn.dataset.openWo);
+      const openBtn = e.target.closest('[data-open-wo]');
+      if (openBtn) {
+        openWorkOrder(openBtn.dataset.openWo);
+        return;
+      }
+      const editBtn = e.target.closest('[data-edit-order]');
+      if (editBtn) {
+        openEditOrder(editBtn.dataset.editOrder);
+        return;
+      }
+      const delBtn = e.target.closest('[data-delete-order]');
+      if (delBtn) {
+        openDeleteOrderModal(delBtn.dataset.deleteOrder);
+      }
     });
 
     document.getElementById('wo-close-btn').addEventListener('click', () => {
       document.getElementById('work-order-modal').classList.add('hidden');
+    });
+
+    document.getElementById('wo-edit-btn').addEventListener('click', () => {
+      if (currentModalOrderId) openEditOrder(currentModalOrderId);
+    });
+
+    document.getElementById('wo-delete-btn').addEventListener('click', () => {
+      if (currentModalOrderId) openDeleteOrderModal(currentModalOrderId);
     });
 
     document.getElementById('work-order-modal').addEventListener('click', (e) => {
@@ -1027,6 +1343,169 @@
       setTimeout(() => {
         document.getElementById('wo-save-notes-btn').textContent = 'حفظ';
       }, 1400);
+    });
+
+    // Edit Order Modal Events
+    document.getElementById('edit-close-btn').addEventListener('click', () => {
+      document.getElementById('edit-order-modal').classList.add('hidden');
+    });
+    document.getElementById('edit-cancel-btn').addEventListener('click', () => {
+      document.getElementById('edit-order-modal').classList.add('hidden');
+    });
+    document.getElementById('edit-order-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'edit-order-modal') {
+        document.getElementById('edit-order-modal').classList.add('hidden');
+      }
+    });
+
+    document.getElementById('edit-items-list').addEventListener('input', (e) => {
+      const inp = e.target.closest('[data-edit-item-field]');
+      if (!inp) return;
+      const idx = Number(inp.dataset.editItemIdx);
+      const field = inp.dataset.editItemField;
+      if (!currentEditItems[idx]) return;
+      if (field === 'qty') currentEditItems[idx].qty = Math.max(1, Math.floor(Number(inp.value) || 1));
+      else if (field === 'price') currentEditItems[idx].price = Math.max(0, Number(inp.value) || 0);
+      else currentEditItems[idx][field] = inp.value;
+      recalcEditTotals();
+    });
+
+    document.getElementById('edit-items-list').addEventListener('click', (e) => {
+      const remBtn = e.target.closest('[data-remove-edit-item]');
+      if (!remBtn || currentEditItems.length <= 1) return;
+      const idx = Number(remBtn.dataset.removeEditItem);
+      currentEditItems.splice(idx, 1);
+      renderEditItems();
+    });
+
+    document.getElementById('edit-add-item-btn').addEventListener('click', () => {
+      if (currentEditItems.length >= 50) return;
+      currentEditItems.push({ name: 'عطر مخصص', category: 'عام', price: 550, qty: 1, image: '' });
+      renderEditItems();
+    });
+
+    document.getElementById('edit-purchase-type').addEventListener('change', autoAdjustEditFees);
+    document.getElementById('edit-gift-wrap').addEventListener('change', autoAdjustEditFees);
+    document.getElementById('edit-discount').addEventListener('input', recalcEditTotals);
+    document.getElementById('edit-gift-fee').addEventListener('input', recalcEditTotals);
+
+    document.getElementById('edit-delete-trigger-btn').addEventListener('click', () => {
+      if (!currentEditOrderId) return;
+      document.getElementById('edit-order-modal').classList.add('hidden');
+      openDeleteOrderModal(currentEditOrderId);
+    });
+
+    document.getElementById('edit-order-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!factoryToken || !currentEditOrderId) return;
+      const errBox = document.getElementById('edit-order-error');
+      const saveBtn = document.getElementById('edit-save-btn');
+      errBox.classList.add('hidden');
+
+      const existingOrder = orders.find((x) => x.id === currentEditOrderId);
+      const { discount, giftFee } = recalcEditTotals();
+
+      const cleanedItems = currentEditItems.map((it) => ({
+        name: String(it.name || '').trim(),
+        category: String(it.category || 'عام').trim() || 'عام',
+        qty: Math.max(1, Math.min(500, Math.floor(Number(it.qty) || 1))),
+        price: Math.max(0, Number(it.price) || 0),
+        image: it.image || ''
+      }));
+
+      if (cleanedItems.some((it) => !it.name)) {
+        errBox.textContent = 'يرجى كتابة اسم العطر في كل صنف.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const patch = {
+        previousPhone: existingOrder ? existingOrder.customerPhone : '',
+        customerName: document.getElementById('edit-cust-name').value.trim(),
+        customerPhone: document.getElementById('edit-cust-phone').value.trim(),
+        customerAddress: document.getElementById('edit-cust-addr').value.trim() || 'غير محدد',
+        purchaseType: document.getElementById('edit-purchase-type').value,
+        paymentMethod: document.getElementById('edit-payment').value,
+        status: document.getElementById('edit-status').value,
+        bottleSize: document.getElementById('edit-bottle-size').value.trim() || '100 مل (قياسي)',
+        concentration: document.getElementById('edit-concentration').value.trim() || 'تركيز قياسي 20% (Eau de Parfum)',
+        giftWrap: document.getElementById('edit-gift-wrap').checked,
+        notes: document.getElementById('edit-notes').value.trim(),
+        factoryNotes: document.getElementById('edit-factory-notes').value.trim(),
+        items: cleanedItems,
+        discount,
+        giftFee
+      };
+
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'جاري الحفظ...';
+      try {
+        const fb = await ensureFb();
+        const saved = await fb.updateFactoryOrder(currentEditOrderId, patch);
+        const idx = orders.findIndex((o) => o.id === currentEditOrderId);
+        if (idx !== -1 && saved) {
+          orders[idx] = { ...orders[idx], ...saved };
+        }
+        renderKPIs();
+        renderTable();
+        document.getElementById('edit-order-modal').classList.add('hidden');
+      } catch (err) {
+        const msg = err && err.message && !err.message.startsWith('{')
+          ? err.message
+          : 'تعذر حفظ التعديلات. تأكد من صحة البيانات وصلاحيات حساب الإدارة.';
+        errBox.textContent = msg;
+        errBox.classList.remove('hidden');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'حفظ التعديلات';
+      }
+    });
+
+    // Delete Order Modal Events
+    document.getElementById('cancel-delete-order-btn').addEventListener('click', () => {
+      document.getElementById('delete-order-modal').classList.add('hidden');
+    });
+    document.getElementById('delete-order-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'delete-order-modal') {
+        document.getElementById('delete-order-modal').classList.add('hidden');
+      }
+    });
+    document.getElementById('confirm-delete-order-btn').addEventListener('click', async () => {
+      if (!factoryToken || !currentDeleteOrderId) return;
+      const errBox = document.getElementById('delete-order-error');
+      const confirmBtn = document.getElementById('confirm-delete-order-btn');
+      errBox.classList.add('hidden');
+
+      const targetOrder = orders.find((o) => o.id === currentDeleteOrderId);
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = 'جاري الحذف...';
+      try {
+        const fb = await ensureFb();
+        await fb.deleteFactoryOrder(currentDeleteOrderId, targetOrder ? targetOrder.customerPhone : '');
+        orders = orders.filter((o) => o.id !== currentDeleteOrderId);
+        if (currentModalOrderId === currentDeleteOrderId) {
+          document.getElementById('work-order-modal').classList.add('hidden');
+          currentModalOrderId = null;
+        }
+        document.getElementById('delete-order-modal').classList.add('hidden');
+        currentDeleteOrderId = null;
+        renderKPIs();
+        renderTable();
+      } catch {
+        errBox.textContent = 'تعذر حذف الطلب. تأكد من الاتصال وحساب الإدارة المعتمد.';
+        errBox.classList.remove('hidden');
+      } finally {
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = 'تأكيد الحذف نهائياً';
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.getElementById('work-order-modal').classList.add('hidden');
+        document.getElementById('edit-order-modal').classList.add('hidden');
+        document.getElementById('delete-order-modal').classList.add('hidden');
+      }
     });
 
     async function triggerGoogleAdminSignIn() {

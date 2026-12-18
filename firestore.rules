@@ -131,8 +131,17 @@ service cloud.firestore {
         isValidOrder(incoming()) &&
         incoming().id == existing().id &&
         incoming().createdAt == existing().createdAt &&
+        incoming().sourcePage == existing().sourcePage &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'factoryNotes', 'updatedAt']);
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'factoryNotes', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'customerName', 'customerPhone', 'normalizedPhone', 'customerAddress',
+            'purchaseType', 'paymentMethod', 'concentration', 'bottleSize',
+            'giftWrap', 'notes', 'factoryNotes', 'status',
+            'items', 'subtotal', 'discount', 'giftFee', 'total', 'updatedAt'
+          ])
+        );
       allow delete: if isValidId(orderId) && isAdmin();
     }
 
@@ -153,7 +162,13 @@ service cloud.firestore {
         incoming().orderId == existing().orderId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'factoryNotes', 'updatedAt']);
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'factoryNotes', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'customerFirstName', 'purchaseType', 'concentration', 'bottleSize',
+            'status', 'factoryNotes', 'items', 'total', 'updatedAt'
+          ])
+        );
       allow delete: if isValidId(orderId) && isAdmin();
     }
 
@@ -164,8 +179,16 @@ service cloud.firestore {
         phoneKey.matches('^phone_[0-9]{6,20}$') &&
         isValidPhoneLookup(incoming()) &&
         incoming().updatedAt == request.time &&
-        !exists(/databases/$(database)/documents/orders/$(incoming().latestOrderId)) &&
-        existsAfter(/databases/$(database)/documents/orders/$(incoming().latestOrderId));
+        (
+          (
+            isAdmin() &&
+            exists(/databases/$(database)/documents/orders/$(incoming().latestOrderId))
+          ) ||
+          (
+            !exists(/databases/$(database)/documents/orders/$(incoming().latestOrderId)) &&
+            existsAfter(/databases/$(database)/documents/orders/$(incoming().latestOrderId))
+          )
+        );
       allow update: if isValidId(phoneKey) &&
         phoneKey.matches('^phone_[0-9]{6,20}$') &&
         isValidPhoneLookup(incoming()) &&

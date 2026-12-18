@@ -420,25 +420,153 @@ export async function updateFactoryOrder(orderId, patch) {
   if (!user) {
     throw new Error('AUTH_REQUIRED');
   }
-  const updates = { updatedAt: serverTimestamp() };
-  if (typeof patch.status === 'string') {
-    updates.status = patch.status.trim();
-  }
-  if (typeof patch.factoryNotes === 'string') {
-    updates.factoryNotes = patch.factoryNotes.trim().slice(0, 500);
+
+  const hasFullEdit = [
+    'customerName', 'customerPhone', 'customerAddress',
+    'purchaseType', 'paymentMethod', 'concentration',
+    'bottleSize', 'giftWrap', 'notes', 'items'
+  ].some((k) => k in patch);
+
+  if (!hasFullEdit) {
+    const updates = { updatedAt: serverTimestamp() };
+    if (typeof patch.status === 'string') {
+      updates.status = patch.status.trim();
+    }
+    if (typeof patch.factoryNotes === 'string') {
+      updates.factoryNotes = patch.factoryNotes.trim().slice(0, 500);
+    }
+
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'orders', orderId), updates);
+    batch.update(doc(db, 'orderTrackings', orderId), updates);
+    try {
+      await batch.commit();
+      return null;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, `orders/${orderId}`, auth);
+    }
   }
 
+  const customerName = String(patch.customerName || '').trim().slice(0, 120);
+  const customerPhone = String(patch.customerPhone || '').trim().slice(0, 40);
+  const normalizedPhone = normalizePhone(customerPhone).slice(0, 20);
+  if (!customerName || normalizedPhone.length < 6) {
+    throw new Error('يرجى إدخال اسم العميل ورقم هاتف صحيح (6 أرقام على الأقل).');
+  }
+
+  const rawItems = Array.isArray(patch.items) ? patch.items.slice(0, 50) : [];
+  if (rawItems.length === 0) {
+    throw new Error('يجب أن يحتوي الطلب على عطر واحد على الأقل.');
+  }
+
+  const sanitizedItems = rawItems.map((item) => ({
+    name: String(item.name || '').trim().slice(0, 120) || 'عطر فاخر',
+    category: String(item.category || 'عام').trim().slice(0, 60) || 'عام',
+    price: Math.max(0, Number(item.price) || 0),
+    qty: Math.max(1, Math.min(500, Math.floor(Number(item.qty) || 1))),
+    image: sanitizeImageUrl(item.image)
+  }));
+
+  const customerFirstName = (customerName.split(/\s+/)[0] || customerName).slice(0, 60);
+  const customerAddress = String(patch.customerAddress || 'غير محدد').trim().slice(0, 200) || 'غير محدد';
+  const purchaseType = String(patch.purchaseType || 'شراء فوري (قطاعي)').trim().slice(0, 80);
+  const paymentMethod = String(patch.paymentMethod || 'الدفع عند الاستلام').trim().slice(0, 80);
+  const concentration = String(patch.concentration || 'تركيز قياسي 20% (Eau de Parfum)').trim().slice(0, 80);
+  const bottleSize = String(patch.bottleSize || '100 مل (قياسي)').trim().slice(0, 60);
+  const giftWrap = Boolean(patch.giftWrap) || purchaseType === 'طلب هدية وتغليف فاخر';
+  const notes = String(patch.notes || '').trim().slice(0, 500);
+  const factoryNotes = String(patch.factoryNotes || '').trim().slice(0, 500);
+  const status = String(patch.status || 'جديد في الانتظار').trim();
+
+  const subtotal = sanitizedItems.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const discount = Number.isFinite(Number(patch.discount))
+    ? Math.max(0, Math.min(subtotal, Math.round(Number(patch.discount))))
+    : (purchaseType === 'طلب جملة / كميات' ? Math.round(subtotal * 0.10) : 0);
+  const giftFee = Number.isFinite(Number(patch.giftFee))
+    ? Math.max(0, Math.min(10000, Math.round(Number(patch.giftFee))))
+    : (giftWrap && subtotal > 0 && subtotal < 1000 ? 50 : 0);
+  const total = Math.max(0, subtotal - discount + giftFee);
+
+  const orderUpdates = {
+    updatedAt: serverTimestamp(),
+    customerName,
+    customerPhone,
+    normalizedPhone,
+    customerAddress,
+    purchaseType,
+    paymentMethod,
+    concentration,
+    bottleSize,
+    giftWrap,
+    notes,
+    factoryNotes,
+    status,
+    items: sanitizedItems,
+    subtotal,
+    discount,
+    giftFee,
+    total
+  };
+
+  const trackingUpdates = {
+    updatedAt: serverTimestamp(),
+    customerFirstName,
+    purchaseType,
+    concentration,
+    bottleSize,
+    status,
+    factoryNotes,
+    items: sanitizedItems,
+    total
+  };
+
+  const prevNormPhone = normalizePhone(patch.previousPhone || '').slice(0, 20);
   const batch = writeBatch(db);
-  batch.update(doc(db, 'orders', orderId), updates);
-  batch.update(doc(db, 'orderTrackings', orderId), updates);
+  batch.update(doc(db, 'orders', orderId), orderUpdates);
+  batch.update(doc(db, 'orderTrackings', orderId), trackingUpdates);
+  batch.set(doc(db, 'phoneLookups', `phone_${normalizedPhone}`), {
+    latestOrderId: orderId,
+    updatedAt: serverTimestamp()
+  });
+
+  if (prevNormPhone && prevNormPhone !== normalizedPhone && prevNormPhone.length >= 6) {
+    try {
+      const oldPhoneRef = doc(db, 'phoneLookups', `phone_${prevNormPhone}`);
+      const oldPhoneSnap = await getDoc(oldPhoneRef);
+      if (oldPhoneSnap.exists() && oldPhoneSnap.data()?.latestOrderId === orderId) {
+        batch.delete(oldPhoneRef);
+      }
+    } catch { /* non-fatal cleanup */ }
+  }
+
   try {
     await batch.commit();
+    return {
+      customerName,
+      customerPhone,
+      normalizedPhone,
+      customerAddress,
+      purchaseType,
+      paymentMethod,
+      concentration,
+      bottleSize,
+      giftWrap,
+      notes,
+      factoryNotes,
+      status,
+      items: sanitizedItems,
+      subtotal,
+      discount,
+      giftFee,
+      total,
+      updatedAt: new Date().toISOString()
+    };
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `orders/${orderId}`, auth);
   }
 }
 
-export async function deleteFactoryOrder(orderId) {
+export async function deleteFactoryOrder(orderId, customerPhone = '') {
   const { db, auth } = await initFirebase();
   const user = auth.currentUser;
   if (!user) {
@@ -447,6 +575,18 @@ export async function deleteFactoryOrder(orderId) {
   const batch = writeBatch(db);
   batch.delete(doc(db, 'orders', orderId));
   batch.delete(doc(db, 'orderTrackings', orderId));
+
+  const normPhone = normalizePhone(customerPhone).slice(0, 20);
+  if (normPhone.length >= 6) {
+    try {
+      const phoneRef = doc(db, 'phoneLookups', `phone_${normPhone}`);
+      const phoneSnap = await getDoc(phoneRef);
+      if (phoneSnap.exists() && phoneSnap.data()?.latestOrderId === orderId) {
+        batch.delete(phoneRef);
+      }
+    } catch { /* non-fatal cleanup */ }
+  }
+
   try {
     await batch.commit();
   } catch (error) {
