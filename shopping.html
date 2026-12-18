@@ -4,216 +4,315 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link rel="icon" type="image/jpeg" href="photo/لوجو ابو كيان.jpg">
-    <title>LUXURY SCENT | الكتالوج العطري الشامل</title>
+  <link rel="icon" type="image/jpeg" href="photo/لوجو ابو كيان.jfif">
+  <title>LUXURY SCENT | قائمة الشراء والكتالوج الشامل</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Tajawal -->
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Tajawal', sans-serif; scroll-behavior: smooth; }
-    .nav-shadow { box-shadow: 0 10px 30px -10px rgba(0,0,0,0.1); }
-    .card-zoom:hover { transform: translateY(-8px); box-shadow: 0 20px 40px -10px rgba(0,0,0,0.15); }
+    .card-zoom:hover { transform: translateY(-4px); box-shadow: 0 18px 36px -12px rgba(15, 23, 42, 0.14); }
     .scrollbar-hide::-webkit-scrollbar { display: none; }
-    
-    /* ستايل إضافي لضمان كبر حجم الأيقونات */
-    .section-icon { font-size: 1.6rem !important; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased font-sans">
 
   <!-- Header -->
-  <header class="bg-sky-600 text-white shadow-xl sticky top-0 z-50">
-    <div class="max-w-7xl mx-auto px-6 h-24 flex items-center justify-between font-black uppercase">
-      
-      <!-- Cart Icon (تكبير الحاوية والخط) -->
-      <a href="shopping.html" class="flex items-center gap-3 bg-white/15 px-6 py-3 rounded-full border border-white/20 transition-all hover:bg-white/30">
+  <header class="bg-sky-600 text-white shadow-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4 font-bold">
+      <!-- Cart Icon -->
+      <a href="shopping.html" class="flex items-center gap-2.5 bg-white/15 px-4 py-2 rounded-full border border-white/20 transition-all hover:bg-white/25">
         <div class="relative">
-          <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
-          <span class="absolute -top-2 -right-1 bg-red-500 text-white font-bold text-[10px] rounded-full w-5 h-5 flex items-center justify-center border-2 border-sky-600 animate-pulse">34</span>
+          <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+          <span class="absolute -top-1.5 -right-1.5 bg-amber-400 text-slate-900 font-extrabold text-[11px] rounded-full w-5 h-5 flex items-center justify-center border-2 border-sky-600">0</span>
         </div>
-        <span class="text-base hidden md:inline tracking-tighter italic">السوق الكامل</span>
+        <span class="text-sm hidden sm:inline">سلة المشتريات</span>
       </a>
 
       <!-- Logo -->
       <div class="logo">
-        <a href="" class="text-2xl md:text-3xl font-black italic tracking-widest flex items-center gap-2 transition hover:scale-105">
+        <a href="index.html" class="text-xl sm:text-2xl font-black tracking-wider flex items-center gap-2 hover:opacity-90 transition">
           ⚡ LUXURY SCENT
         </a>
       </div>
 
-      <!-- Main Navigation (تم تكبير الخط من 11px إلى 15px) -->
-      <nav class="hidden lg:flex items-center gap-8 font-extrabold text-[15px] uppercase tracking-tighter">
-        <a href="home.html" class="hover:text-sky-100 transition border-b-2 border-transparent hover:border-white">الرئيسية</a>
-        <a href="men.html" class="hover:text-sky-100 transition border-b-2 border-transparent hover:border-white">الرجال</a>
-        <a href="women.html" class="hover:text-sky-100 transition border-b-2 border-transparent hover:border-white">النساء</a>
-        <a href="older people.html" class="hover:text-emerald-300 transition flex items-center gap-2"> كبار السن <span class="text-2xl"></span></a>
-        <a href="kids.html" class="bg-white/20 px-5 py-2.5 rounded-full text-yellow-300 flex items-center gap-2 border border-white/20 transition shadow-lg">أطفال <span class="text-2xl">🍭</span></a>
-        <a href="track.html" class="hover:text-sky-100 transition border-b-2 border-transparent hover:border-white">متابعة الطلب</a>
-        <a href="factory.html" class="hover:text-sky-100 transition border-b-2 border-transparent hover:border-white">المصنع</a>
+      <!-- Main Navigation -->
+      <nav class="hidden lg:flex items-center gap-6 font-bold text-sm text-sky-50">
+        <a href="index.html" class="hover:text-white transition">الرئيسية</a>
+        <a href="men.html" class="hover:text-white transition">عطور الرجال</a>
+        <a href="women.html" class="hover:text-white transition">عطور النساء</a>
+        <a href="kids.html" class="hover:text-white transition">عطور الأطفال</a>
+        <a href="older people.html" class="hover:text-white transition">كبار السن</a>
+        <a href="track.html" class="hover:text-white transition">متابعة الطلب</a>
+        <a href="factory.html" class="hover:text-white transition">المصنع</a>
       </nav>
     </div>
   </header>
 
-  <!-- Jump Navigation (تم تكبير الصناديق والخط هنا أيضاً) -->
-  <div class="bg-white border-b sticky top-24 z-40 p-5 shadow-sm text-center">
-      <div class="max-w-7xl mx-auto flex overflow-x-auto gap-4 md:gap-8 justify-center whitespace-nowrap scrollbar-hide font-black text-[16px] uppercase transition-all tracking-tighter">
-          <a href="#older" class="bg-emerald-50 text-emerald-800 px-8 py-4 rounded-3xl hover:bg-emerald-700 hover:text-white transition shadow-md border-2 border-emerald-100 flex items-center">
-             <span class="text-3xl ml-3 section-icon">👵</span> عطور كبار السن
-          </a>
-          <a href="#men" class="bg-sky-50 text-sky-700 px-8 py-4 rounded-3xl hover:bg-sky-600 hover:text-white transition shadow-md border-2 border-sky-100 flex items-center">
-             <span class="text-3xl ml-3 section-icon">👔</span> معرض الرجال
-          </a>
-          <a href="#women" class="bg-rose-50 text-rose-700 px-8 py-4 rounded-3xl hover:bg-rose-600 hover:text-white transition shadow-md border-2 border-rose-100 flex items-center">
-             <span class="text-3xl ml-3 section-icon">👗</span> الأناقة النسائية
-          </a>
-          <a href="#kids" class="bg-yellow-50 text-yellow-700 px-8 py-4 rounded-3xl hover:bg-yellow-600 hover:text-white transition shadow-md border-2 border-yellow-100 flex items-center">
-             <span class="text-3xl ml-3 section-icon">🍭</span> عطور الأطفال
-          </a>
+  <!-- Page Intro & Category Jump Bar -->
+  <section class="bg-white border-b border-slate-200 sticky top-20 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div>
+        <h1 class="text-lg sm:text-xl font-extrabold text-slate-900">قائمة الشراء الشاملة — 80 صنف عطري</h1>
+        <p class="text-xs text-slate-500">تصفح الأقسام الأربعة (20 صنفاً في كل قسم) وأضف اختياراتك إلى السلة مباشرة</p>
       </div>
-  </div>
-
-  <main class="max-w-7xl mx-auto px-6 py-12 italic font-black uppercase tracking transition shadow border-t transition">
-
-    <!-- ======= 1. كبار السن ======= -->
-    <section id="older" class="mb-24 scroll-mt-48 border-t-8 border-emerald-950/5 pt-16 uppercase italic">
-      <div class="flex justify-between items-center mb-12">
-        <h2 class="text-4xl text-emerald-950 italic border-r-8 border-emerald-700 pr-5">عطور كبار السن</h2>
+      <div class="flex overflow-x-auto gap-2.5 whitespace-nowrap scrollbar-hide font-bold text-xs sm:text-sm pb-1 md:pb-0">
+        <a href="#men" class="bg-sky-50 text-sky-800 px-4 py-2.5 rounded-xl hover:bg-sky-600 hover:text-white transition border border-sky-200 shrink-0">
+          👔 عطور الرجال (20)
+        </a>
+        <a href="#women" class="bg-rose-50 text-rose-800 px-4 py-2.5 rounded-xl hover:bg-rose-600 hover:text-white transition border border-rose-200 shrink-0">
+          👗 عطور النساء (20)
+        </a>
+        <a href="#kids" class="bg-amber-50 text-amber-800 px-4 py-2.5 rounded-xl hover:bg-amber-500 hover:text-white transition border border-amber-200 shrink-0">
+          🧸 عطور الأطفال (20)
+        </a>
+        <a href="#older" class="bg-emerald-50 text-emerald-900 px-4 py-2.5 rounded-xl hover:bg-emerald-800 hover:text-white transition border border-emerald-200 shrink-0">
+          🏺 عطور كبار السن (20)
+        </a>
       </div>
+    </div>
+  </section>
 
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-8 font-black">
-        <script>
-            const seniorList = [
-                {n:'كريد جرين ايرش', i:'photo/كريد جرين ايرش.jfif', p:'850'},
-                {n:'توم فورد أود وود', i:'photo/توم فورد أود وود.jfif', p:'550'},
-                {n:'تيري ديرميس', i:'photo/تيري ديرميس.jfif', p:'550'},
-                {n:'دهن العود الكمبودي', i:'photo/دهن العود الكمبودي.jfif', p:'550'},
-                {n:'شانيل بلاتينيوم', i:'photo/شانيل بلاتينيوم إيغويست.jfif', p:'550'}
-            ];
-            seniorList.forEach(s => {
-                document.write(`
-                <div class="bg-white rounded-[2.5rem] p-6 border-2 border-stone-200 card-zoom flex flex-col justify-between">
-                    <div>
-                        <div class="bg-emerald-50 rounded-3xl p-1 mb-4 shadow-inner border border-emerald-100"><img src="${s.i}" class="w-full aspect-square object-cover rounded-2xl duration-700"></div>
-                        <h3 class="font-black text-[13px] text-center text-emerald-950 uppercase mb-4">${s.n}</h3>
-                    </div>
-                    <div class="flex items-center justify-between border-t border-stone-100 pt-4 font-black transition">
-                        <span class="text-emerald-700 text-sm italic tracking-tighter uppercase"> ج.م ${s.p}</span>
-                        <button class="bg-emerald-950 text-white w-10 h-10 flex items-center justify-center rounded-2xl hover:bg-emerald-800 active:scale-90 transition"><i class="fa-solid fa-plus-circle text-xl shadow uppercase"></i></button>
-                    </div>
-                </div>`);
-            });
-        </script>
-        <!-- خلاصة الصندل (كأيقونة كبيرة) -->
-        <div class="bg-emerald-950 text-emerald-100 rounded-[2.5rem] p-8 text-center flex flex-col justify-center items-center shadow-2xl transition group hover:bg-emerald-900 border-t-8 border-amber-400">
-            <span class="text-6xl mb-5 transition-transform group-hover:rotate-12 italic transition shadow uppercase border border-none">🏺</span>
-            <h3 class="font-black text-sm uppercase mb-4 tracking-widest border-emerald-700 border-b pb-2">خلاصة الصندل</h3>
-            <span class="font-black text-amber-300 text-xl tracking-tighter">700 ج.م</span>
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-20">
+
+    <!-- ======= 1. عطور الرجال (20 صنف) ======= -->
+    <section id="men" class="scroll-mt-44">
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-8 border-b border-sky-100 pb-4">
+        <div class="border-r-4 border-sky-600 pr-4">
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">عطور الرجال</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">تشكيلة رجالية فاخرة تجمع بين الانتعاش البحري والأخشاب والعود</p>
         </div>
+        <span class="px-4 py-1.5 rounded-full bg-sky-100 text-sky-800 text-xs font-extrabold">20 صنف متاح</span>
       </div>
+      <div id="men-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
     </section>
 
-    <!-- ======= 2. عطور الرجال ======= -->
-    <section id="men" class="mb-24 scroll-mt-48 border-t-2 border-sky-100 pt-20 font-black">
-        <h2 class="text-4xl text-slate-800 mb-14 border-r-8 border-sky-600 pr-5 uppercase italic tracking-tighter">المعرض العالمي للرجال 🔥</h2>
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-8">
-            <script>
-                const menList = [
-                    {n:'باسيفك شيل', i:'photo/باسيفك شيل.jfif'}, {n:'بارادايس جاردن', i:'photo/بارادايس جاردن.jfif'},
-                    {n:'اون ذا بيتش', i:'photo/اون ذا بيتش.jfif'}, {n:'ايربابورا', i:'photo/ايربابورا.jfif'},
-                    {n:'ايميجينيشن', i:'photo/ايميجينيشن.jfif'}, {n:'باد بوي', i:'photo/باد بوي.jfif'},
-                    {n:'سيمفوني بلو', i:'photo/سيمفوني.jfif'}, {n:'ميجا مار البحر', i:'photo/ميجا مار.jfif'},
-                    {n:'مضاوي كلاسيك', i:'photo/مضاوي.jfif'}, {n:'العود الملكي', i:'photo/عطور العود الملكي.jfif'}
-                ];
-                menList.forEach(m => {
-                    document.write(`
-                    <div class="bg-white rounded-[2rem] p-5 border border-sky-100 shadow-sm card-zoom flex flex-col justify-between italic tracking tracking transition border border">
-                        <div class="overflow-hidden rounded-2xl mb-4 bg-sky-50 shadow-inner"><img src="${m.i}" class="w-full aspect-square object-cover transition-transform duration-700 hover:scale-125 border shadow shadow uppercase border"></div>
-                        <h3 class="text-[12px] font-black text-slate-800 text-center uppercase tracking tracking mb-4 transition border uppercase shadow border shadow italic">${m.n}</h3>
-                        <div class="flex items-center justify-between border-t border-sky-100 pt-4 italic font-black shadow border border border-white">
-                             <span class="text-sky-700 text-sm tracking tracking">550 ج.م</span>
-                             <button class="bg-sky-600 text-white w-9 h-9 flex items-center justify-center rounded-xl shadow-md transition transition tracking uppercase transition uppercase uppercase shadow transition transition shadow transition border uppercase shadow uppercase shadow shadow tracking transition transition uppercase border border uppercase"><i class="fa-solid fa-cart-plus text-[12px] shadow uppercase border shadow border shadow uppercase border shadow shadow border uppercase italic transition transition"></i></button>
-                        </div>
-                    </div>`);
-                });
-            </script>
+    <!-- ======= 2. عطور النساء (20 صنف) ======= -->
+    <section id="women" class="scroll-mt-44 pt-6 border-t border-slate-200">
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-8 border-b border-rose-100 pb-4">
+        <div class="border-r-4 border-rose-500 pr-4">
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-rose-950">عطور النساء</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">باقة الأنوثة والجمال من أرقى الروائح الزهرية والفانيليا والمسك</p>
         </div>
+        <span class="px-4 py-1.5 rounded-full bg-rose-100 text-rose-800 text-xs font-extrabold">20 صنف متاح</span>
+      </div>
+      <div id="women-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
     </section>
 
-    <!-- ======= 3. النساء ======= -->
-    <section id="women" class="mb-24 scroll-mt-48 pt-20 border-t-2 border-rose-100 font-black">
-        <h2 class="text-4xl text-rose-800 mb-14 border-r-8 border-rose-500 pr-5 uppercase italic tracking-tighter">باقة الأنوثة والجمال 🌸</h2>
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-8 uppercase font-bold italic tracking transition transition tracking tracking border border shadow border uppercase">
-            <script>
-                const womenFull = [
-                    {n:'Si Rose', i:'photo/Si.jfif'}, {n:'Good Girl Symphony', i:'photo/Good Girl.jfif'},
-                    {n:'Coco Chanel Luxury', i:'photo/Coco Mademoiselle.jfif'}, {n:'Libre YSL', i:'photo/Libre.jfif'},
-                    {n:'La Vie Belle', i:'photo/La Vie Est Belle.jfif'}, {n:'Victoria Secret', i:'photo/فيكتورة سكرت.jfif'},
-                    {n:'Burberry Her', i:'photo/عطر بربري هير.jfif'}, {n:'Olympia Secret', i:'photo/عطر اولمبيا.jfif'},
-                    {n:'جود جيرل كلاسيك', i:'photo/جود جيرل.jfif'}
-                ];
-                womenFull.forEach(w => {
-                    document.write(`
-                    <div class="bg-white rounded-[2rem] p-5 border border-rose-200 card-zoom shadow flex flex-col justify-between">
-                        <div class="bg-rose-50 rounded-2xl p-1 mb-5 transition border shadow transition transition transition tracking uppercase shadow transition uppercase"><img src="${w.i}" class="w-full aspect-square object-cover rounded-xl duration-700 shadow-md"></div>
-                        <h3 class="text-[12px] font-black text-center text-rose-950 uppercase italic italic shadow border transition tracking transition border shadow shadow tracking tracking shadow shadow transition transition uppercase shadow uppercase transition shadow transition border shadow tracking uppercase uppercase tracking tracking mb-5">${w.n}</h3>
-                        <div class="flex items-center justify-between border-t border-rose-100 pt-4 font-black">
-                             <span class="text-rose-600 text-sm tracking-tighter border transition transition shadow shadow transition border border uppercase shadow uppercase shadow shadow shadow transition transition tracking shadow uppercase border uppercase transition">550 ج.م</span>
-                             <button class="bg-rose-500 text-white w-10 h-10 flex items-center justify-center rounded-2xl shadow transition transition transition tracking uppercase tracking transition transition transition transition uppercase border tracking shadow border-white shadow transition tracking shadow"><i class="fa-solid fa-plus-circle text-xl shadow uppercase shadow transition shadow border shadow shadow border uppercase shadow border transition tracking shadow shadow transition"></i></button>
-                        </div>
-                    </div>`);
-                });
-            </script>
+    <!-- ======= 3. عطور الأطفال (20 صنف) ======= -->
+    <section id="kids" class="scroll-mt-44 pt-6 border-t border-slate-200">
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-8 border-b border-amber-100 pb-4">
+        <div class="border-r-4 border-amber-500 pr-4">
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">عطور الأطفال</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">تركيبات لطيفة وآمنة بنسمات الفواكه الطبيعية والبودرة والقطن</p>
         </div>
+        <span class="px-4 py-1.5 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">20 صنف متاح</span>
+      </div>
+      <div id="kids-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
     </section>
 
-    <!-- ======= 4. الأطفال ======= -->
-    <section id="kids" class="text-center font-black transition border-t pt-28 border-sky-100 shadow italic shadow shadow shadow shadow tracking shadow transition tracking tracking transition uppercase shadow-md transition transition shadow uppercase uppercase tracking uppercase">
-        <h2 class="text-4xl text-yellow-600 mb-20 border-r-8 border-yellow-400 pr-5 inline-block uppercase font-black transition border transition transition transition uppercase tracking uppercase tracking shadow shadow border uppercase transition transition border shadow border tracking uppercase transition transition transition uppercase">باقة عطورالأطفال <span class="text-5xl ml-4 section-icon">🍭🧸🌈</span></h2>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-12 font-black transition uppercase transition transition tracking tracking border transition tracking border uppercase shadow uppercase uppercase transition transition border border transition tracking shadow uppercase tracking transition">
-            <script>
-                const kidsStoreListArr = [
-                    {n:'عطر تفاح منعش', i:'photo/عطر تفاح.jfif'}, {n:'خوخ الربيع الوردي', i:'photo/عطر خوح.jfif'},
-                    {n:'حلوى الموز المرحة', i:'photo/عطر موز.jfif'}, {n:'عطر فواكه مشكل', i:'photo/عطر فواكه.jfif'},
-                    {n:'فرولة اللوتس', i:'photo/فرورة.jfif'}, {n:'أناناس صيفي آمن', i:'photo/عطر انانس.jfif'}
-                ];
-                kidsStoreListArr.forEach(k => {
-                    document.write(`
-                    <div class="bg-white rounded-[4rem] p-10 shadow hover:scale-110 transition-all border-b-8 border-sky-400">
-                        <div class="rounded-full bg-slate-50 p-2 border-2 border-white shadow shadow shadow transition transition border border-white transition-all uppercase uppercase transition transition shadow shadow tracking transition border uppercase uppercase tracking tracking mb-8 overflow-hidden"><img src="${k.i}" class="w-32 aspect-square object-cover rounded-full mx-auto duration-1000 shadow uppercase border transition shadow border shadow border uppercase"></div>
-                        <h3 class="font-black text-[14px] text-slate-800 mb-5 border-t pt-4 tracking transition border transition tracking border transition transition shadow shadow transition border shadow transition shadow border transition shadow shadow">${k.n}</h3>
-                        <div class="text-sky-600 text-2xl font-black italic tracking-widest uppercase transition tracking shadow border-t-2 border-sky-50 transition border border border transition uppercase shadow transition shadow border transition shadow transition transition">295 ج.م</div>
-                    </div>`);
-                });
-            </script>
+    <!-- ======= 4. عطور كبار السن (20 صنف) ======= -->
+    <section id="older" class="scroll-mt-44 pt-6 border-t border-slate-200">
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-8 border-b border-emerald-100 pb-4">
+        <div class="border-r-4 border-emerald-800 pr-4">
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-emerald-950">عطور كبار السن</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">إصدارات الوقار والأصالة من العود المعتق والصندل والكلاسيكيات الخالدة</p>
         </div>
+        <span class="px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-900 text-xs font-extrabold">20 صنف متاح</span>
+      </div>
+      <div id="older-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
     </section>
 
   </main>
 
-  <!-- Footer (الروابط في الأسفل أيضاً تم تكبيرها) -->
-  <footer class="bg-slate-950 text-stone-500 py-32 text-center border-t-8 border-sky-600 uppercase font-black italic tracking transition tracking tracking tracking tracking shadow transition uppercase border shadow transition border transition transition transition">
-    <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-24 font-black transition transition transition transition uppercase border border transition tracking uppercase uppercase tracking-tighter uppercase uppercase border border uppercase shadow uppercase shadow shadow transition transition tracking tracking border transition">
-        <div class="flex flex-col items-center shadow shadow tracking-tighter shadow transition border border transition shadow border uppercase tracking tracking tracking uppercase transition tracking border border transition">
-             <div class="text-4xl md:text-5xl text-sky-400 font-black italic uppercase shadow shadow border uppercase transition border transition shadow shadow transition transition tracking shadow tracking uppercase uppercase transition shadow shadow uppercase uppercase tracking-widest tracking tracking shadow tracking transition border uppercase tracking shadow transition uppercase uppercase tracking uppercase">⚡ LUXURY SCENT 2026</div>
-             <p class="text-[12px] mt-6 font-bold opacity-30 italic shadow border transition tracking tracking tracking transition border shadow uppercase border transition shadow-all tracking tracking tracking border transition uppercase transition transition tracking tracking transition tracking tracking transition transition border tracking tracking transition tracking tracking">Pure Heritage Catalog For Families</p>
-             <div class="mt-12 text-5xl opacity-40 grayscale flex gap-8 tracking-widest uppercase italic tracking transition tracking shadow tracking border shadow transition uppercase uppercase shadow-all uppercase italic shadow shadow transition transition shadow">🏺🎖️🏰🏆👑</div>
-        </div>
+  <!-- Render All 4 Sections (20 Items Each) Before cart-store.js DOMContentLoaded Wiring -->
+  <script>
+    (function () {
+      const CATALOG_SECTIONS = [
+        {
+          gridId: 'men-grid',
+          theme: {
+            cardBorder: 'border-sky-100',
+            imgBg: 'bg-sky-50',
+            badgeCls: 'bg-sky-600 text-white',
+            priceCls: 'text-sky-700',
+            btnCls: 'bg-sky-600 hover:bg-sky-700 text-white'
+          },
+          items: [
+            { n: 'بارادايس جاردن', i: 'photo/بارادايس جاردن.jfif', p: 550, d: 'جان بول غولتير — انتعاش الفردوس الاستوائي', b: 'الأكثر طلباً' },
+            { n: 'باسيفك شيل', i: 'photo/باسيفك شيل.jfif', p: 550, d: 'لويس فيتون — نسيم المحيط الهادئ المنعش', b: 'صيفي منعش' },
+            { n: 'اون ذا بيتش', i: 'photo/اون ذا بيتش.jfif', p: 550, d: 'لويس فيتون — حمضيات وأعشاب الصيف', b: 'ثبات عالي' },
+            { n: 'ايربابورا', i: 'photo/ايربابورا.jfif', p: 550, d: 'زيرجوف — مزيج الفواكه والمسك النادر', b: 'إصدار فاخر' },
+            { n: 'ايميجينيشن', i: 'photo/ايميجينيشن.jfif', p: 550, d: 'لويس فيتون — برغموت وزنجبيل وشاي أسود', b: 'مميز' },
+            { n: 'باد بوي', i: 'photo/باد بوي.jfif', p: 550, d: 'كارولينا هيريرا — فلفل أسود وتونكا دافئة', b: 'مسائي' },
+            { n: 'سيمفوني بلو', i: 'photo/سيمفوني.jfif', p: 550, d: 'ألحان عطرية راقية بحضور جذاب', b: 'راقي' },
+            { n: 'ميجا مار', i: 'photo/ميجا مار.jfif', p: 320, d: 'قوة أمواج البحر والملح المعدني النقي', b: 'قوة البحار' },
+            { n: 'عطر البصمة', i: 'photo/عطر البصمة.jfif', p: 550, d: 'توقيع عطري خاص لأصحاب التميز', b: 'إصدار خاص' },
+            { n: 'العود الملكي', i: 'photo/عطور العود الملكي.jfif', p: 450, d: 'عود شرقي فاخر للمناسبات الرسمية', b: 'ثبات 24 ساعة' },
+            { n: 'مضاوي كلاسيك', i: 'photo/مضاوي.jfif', p: 550, d: 'توليفة عربية فاخرة بنفحات عنبرية', b: 'أصيل' },
+            { n: 'توم فورد أود وود', i: 'photo/توم فورد أود وود.jfif', p: 620, d: 'خشب العود النادر مع الهيل والفانيليا', b: 'نيش فاخر' },
+            { n: 'كريد جرين ايرش', i: 'photo/كريد جرين ايرش.jfif', p: 780, d: 'أوراق البنفسج وخشب الصندل الكلاسيكي', b: 'ملكي' },
+            { n: 'شانيل بلاتينيوم إيغويست', i: 'photo/شانيل بلاتينيوم إيغويست.jfif', p: 590, d: 'لافندر وإكليل الجبل بلمسة معدنية أنيقة', b: 'رسمي' },
+            { n: 'تيري ديرميس', i: 'photo/تيري ديرميس.jfif', p: 560, d: 'نجيل الهند والبرتقال المر والأخشاب', b: 'كلاسيك' },
+            { n: 'سلفر سنت', i: 'photo/سلفر سنت.jfif', p: 480, d: 'توازن خشبي وتوابل شرقية تدوم طويلاً', b: 'عملي' },
+            { n: 'عطر سكلبتشر', i: 'photo/عطر سكلبتشر.jfif', p: 490, d: 'نسمات زهر البرتقال والفانيليا الهادئة', b: 'يومي' },
+            { n: 'عطر اسمياكي', i: 'photo/عطر اسمياكي.jfif', p: 520, d: 'انتعاش مائي نقي مع خشب الأرز', b: 'انتعاش' },
+            { n: 'عطر فهرنهايت', i: 'photo/عطر فهرنهايت.jfif', p: 570, d: 'دفء الجلود وورق البنفسج الأيقوني', b: 'قوي' },
+            { n: 'ماربرت مان', i: 'photo/ماربرت مان.jfif', p: 510, d: 'نفحات عطرية كلاسيكية بثبات متوازن', b: 'متوازن' }
+          ]
+        },
+        {
+          gridId: 'women-grid',
+          theme: {
+            cardBorder: 'border-rose-100',
+            imgBg: 'bg-rose-50',
+            badgeCls: 'bg-rose-500 text-white',
+            priceCls: 'text-rose-600',
+            btnCls: 'bg-rose-500 hover:bg-rose-600 text-white'
+          },
+          items: [
+            { n: 'Good Girl - Symphony', i: 'photo/Good Girl.jfif', p: 550, d: 'مزيج الياسمين والفانيليا والكاكاو الفاخر', b: 'الأكثر رقة' },
+            { n: 'Si Rose', i: 'photo/Si.jfif', p: 550, d: 'عراقة الزهور الدمشقية مع لمسة كلاسيكية', b: 'حصري' },
+            { n: 'Coco Mademoiselle', i: 'photo/Coco Mademoiselle.jfif', p: 550, d: 'انتعاش البرتقال والورد التركي والباتشولي', b: 'زهور ملكية' },
+            { n: 'جود جيرل كلاسيك', i: 'photo/جود جيرل.jfif', p: 550, d: 'أنوثة جريئة بنفحات التونكا واللوز', b: 'سهرات' },
+            { n: 'عطر اولمبيا', i: 'photo/عطر اولمبيا.jfif', p: 550, d: 'فانيليا مالحة مع ياسمين الماء الدافئ', b: 'جذاب' },
+            { n: 'فيكتورة سكرت', i: 'photo/فيكتورة سكرت.jfif', p: 550, d: 'نسمات فاكهية ناعمة ولمسة مسك حريري', b: 'ناعم' },
+            { n: 'عطر بربري هير', i: 'photo/عطر بربري هير.jfif', p: 550, d: 'توت أحمر وعنبر ناعم بروح عصرية', b: 'عصري' },
+            { n: 'Libre YSL', i: 'photo/Libre.jfif', p: 550, d: 'لافندر فرنسي مع زهر البرتقال المغربي', b: 'أيقوني' },
+            { n: 'La Vie Est Belle', i: 'photo/La Vie Est Belle.jfif', p: 550, d: 'سوسن وباتشولي وسكر الفانيليا الدافئ', b: 'مبهج' },
+            { n: 'مضاوي جولد النسائي', i: 'photo/مضاوي.jfif', p: 560, d: 'عبير عربي فاخر بزهر المشمش والمسك', b: 'شرقي ناعم' },
+            { n: 'سيمفوني بلوسوم', i: 'photo/سيمفوني.jfif', p: 540, d: 'أزهار ربيعية متناغمة بثبات هادئ', b: 'ربيعي' },
+            { n: 'ايربابورا سويت', i: 'photo/ايربابورا.jfif', p: 580, d: 'فواكه استوائية مع مسك أبيض فواح', b: 'فواح' },
+            { n: 'بارادايس فلورال', i: 'photo/بارادايس جاردن.jfif', p: 550, d: 'باقة حدائق استوائية بنفحات خضراء ناعمة', b: 'منعش' },
+            { n: 'اون ذا بيتش سمر', i: 'photo/اون ذا بيتش.jfif', p: 520, d: 'نسمات صيفية خفيفة مناسبة للنهار', b: 'نهاري' },
+            { n: 'باسيفك شيل روز', i: 'photo/باسيفك شيل.jfif', p: 530, d: 'نعناع ونعومة حمضيات بلمسة أنثوية', b: 'لطيف' },
+            { n: 'Coco Mademoiselle إنتنس', i: 'photo/Coco Mademoiselle.jfif', p: 620, d: 'تركيز أعمق من الباتشولي والفانيليا', b: 'تركيز عالي' },
+            { n: 'Libre إنتنس', i: 'photo/Libre.jfif', p: 600, d: 'أوركيد وزهر برتقال بجاذبية مسائية', b: 'فاخر' },
+            { n: 'Si باسيوني', i: 'photo/Si.jfif', p: 590, d: 'كمثرى وكشمش أسود مع ورد حريري', b: 'متألق' },
+            { n: 'La Vie Est Belle سوليه', i: 'photo/La Vie Est Belle.jfif', p: 570, d: 'لمسة جوز الهند وزهور بيضاء مشرقة', b: 'مشرق' },
+            { n: 'فيكتورة سكرت بامبشل', i: 'photo/فيكتورة سكرت.jfif', p: 510, d: 'باشن فروت وفاوانيا بإشراقة أنثوية', b: 'يومي' }
+          ]
+        },
+        {
+          gridId: 'kids-grid',
+          theme: {
+            cardBorder: 'border-amber-200',
+            imgBg: 'bg-amber-50',
+            badgeCls: 'bg-amber-500 text-white',
+            priceCls: 'text-amber-700',
+            btnCls: 'bg-sky-600 hover:bg-sky-700 text-white'
+          },
+          items: [
+            { n: 'عطر فواكه مشكل', i: 'photo/عطر فواكه.jfif', p: 295, d: 'مزيج فواكه طبيعية لطيفة وآمنة للأطفال', b: 'آمن 100%' },
+            { n: 'عطر خوح الربيع', i: 'photo/عطر خوح.jfif', p: 295, d: 'نسمة خوخ ناعمة تمنح انتعاشاً هادئاً', b: 'لطيف' },
+            { n: 'عطر تفاح منعش', i: 'photo/عطر تفاح.jfif', p: 295, d: 'عبير التفاح الطازج بنعومة قطنية', b: 'نظافة' },
+            { n: 'عطر موز مرح', i: 'photo/عطر موز.jfif', p: 295, d: 'نفحات الموز الحلو بلمسة فانيليا خفيفة', b: 'محبوب' },
+            { n: 'فرولة اللوتس', i: 'photo/فرورة.jfif', p: 295, d: 'فراولة ربيعية وزهور بيضاء ناعمة', b: 'ناعم' },
+            { n: 'عطر انانس صيفي', i: 'photo/عطر انانس.jfif', p: 295, d: 'أناناس استوائي خفيف ومناسب للصغار', b: 'صيفي' },
+            { n: 'تفاح أخضر بيبي', i: 'photo/عطر تفاح.jfif', p: 280, d: 'رشة نظافة خفيفة بعد الاستحمام', b: 'يومي' },
+            { n: 'خوخ القطن الأبيض', i: 'photo/عطر خوح.jfif', p: 285, d: 'رائحة البودرة مع خوخ أبيض ناعم', b: 'بودرة' },
+            { n: 'موز وفانيليا كيدز', i: 'photo/عطر موز.jfif', p: 290, d: 'دفء الفانيليا مع فاكهة الموز الهادئة', b: 'حلو' },
+            { n: 'فراولة السكر الناعمة', i: 'photo/فرورة.jfif', p: 310, d: 'حلاوة الفراولة اللطيفة لبشرة الصغار', b: 'مميز' },
+            { n: 'فواكه الحديقة السعيدة', i: 'photo/عطر فواكه.jfif', p: 300, d: 'كوكتيل فواكه طبيعية خالي من الحدة', b: 'مبهج' },
+            { n: 'أناناس وشمس الصغار', i: 'photo/عطر انانس.jfif', p: 295, d: 'انتعاش صباحي لطيف للمدرسة والنزهات', b: 'صباحي' },
+            { n: 'بودرة الأناناس الناعمة', i: 'photo/عطر انانس.jfif', p: 275, d: 'نعومة مسك أطفال مع لمسة فاكهية', b: 'حساسة' },
+            { n: 'فواكه وقطن نقي', i: 'photo/عطر فواكه.jfif', p: 280, d: 'إحساس الانتعاش والنظافة طوال اليوم', b: 'نقي' },
+            { n: 'فراولة وحليب البودرة', i: 'photo/فرورة.jfif', p: 305, d: 'توليفة حليب دافئة مع الفراولة الحلوة', b: 'دافئ' },
+            { n: 'خوخ الصباح اللطيف', i: 'photo/عطر خوح.jfif', p: 285, d: 'خفيف وهادئ على الملابس والجلد', b: 'هادئ' },
+            { n: 'تفاح وزهر القطن', i: 'photo/عطر تفاح.jfif', p: 290, d: 'تفاح حلو ممزوج بعبير القطن الطبيعي', b: 'قطن' },
+            { n: 'موز الكراميل الخفيف', i: 'photo/عطر موز.jfif', p: 295, d: 'لمسة حلوى محببة للأطفال في الأعياد', b: 'احتفالي' },
+            { n: 'توت وفراولة كيدز', i: 'photo/فرورة.jfif', p: 315, d: 'إشراقة توتية ناعمة بثبات لطيف', b: 'أنيق' },
+            { n: 'سلة الفواكه الذهبية', i: 'photo/عطر فواكه.jfif', p: 320, d: 'توليفة فاخرة تجمع أنعم نسمات الفواكه', b: 'إصدار خاص' }
+          ]
+        },
+        {
+          gridId: 'older-grid',
+          theme: {
+            cardBorder: 'border-stone-200',
+            imgBg: 'bg-emerald-50',
+            badgeCls: 'bg-emerald-900 text-amber-300',
+            priceCls: 'text-emerald-800',
+            btnCls: 'bg-emerald-900 hover:bg-emerald-800 text-amber-300'
+          },
+          items: [
+            { n: 'تيري ديرميس', i: 'photo/تيري ديرميس.jfif', p: 550, d: 'هدوء النفس وصفاء الروح بثبات كلاسيكي طويل', b: 'ثبات لأيام' },
+            { n: 'عطر اوبن', i: 'photo/عطر اوبن.jfif', p: 850, d: 'عراقة المكونات الرسمية التي تمنح حضوراً مهيباً', b: 'أصالة نادرة' },
+            { n: 'ماربرت مان', i: 'photo/ماربرت مان.jfif', p: 550, d: 'تركيبة ألمانية كلاسيكية هادئة ودافئة', b: 'وقار' },
+            { n: 'وان مان شو', i: 'photo/وان مان شو.jfif', p: 550, d: 'عبق الأخشاب والتوابل العتيقة المميزة', b: 'تراثي' },
+            { n: 'عطر جورج قرداحي', i: 'photo/عطر جورج قرداحي.jfif', p: 550, d: 'رسمية ووقار بلمسة شرقية فخمة', b: 'فخم' },
+            { n: 'سلفر سنت', i: 'photo/سلفر سنت.jfif', p: 550, d: 'دفء العنبر والأخشاب للمناسبات والزيارات', b: 'ثابت' },
+            { n: 'عطر سكلبتشر', i: 'photo/عطر سكلبتشر.jfif', p: 550, d: 'نعومة هادئة ومريحة تدوم لساعات طويلة', b: 'مريح' },
+            { n: 'عطر اسمياكي', i: 'photo/عطر اسمياكي.jfif', p: 550, d: 'صفاء عطري نقي بأخشاب لطيفة على الحواس', b: 'نقي' },
+            { n: 'عطر فهرنهايت', i: 'photo/عطر فهرنهايت.jfif', p: 550, d: 'كلاسيكية عريقة برائحة الجلود والأخشاب', b: 'أصيل' },
+            { n: 'كريد جرين ايرش', i: 'photo/كريد جرين ايرش.jfif', p: 850, d: 'أناقة رفيعة من خشب الصندل والبنفسج', b: 'ملكي' },
+            { n: 'توم فورد أود وود', i: 'photo/توم فورد أود وود.jfif', p: 550, d: 'عود ناعم دافئ مع توابل فاخرة متزنة', b: 'راقي' },
+            { n: 'دهن العود الكمبودي', i: 'photo/دهن العود الكمبودي.jfif', p: 550, d: 'دهن عود معتق أصيل للمجالس والمناسبات', b: 'معتق' },
+            { n: 'شانيل بلاتينيوم إيغويست', i: 'photo/شانيل بلاتينيوم إيغويست.jfif', p: 550, d: 'رسمية متجددة ونقاء عشبي هادئ', b: 'كلاسيك' },
+            { n: 'خلاصة الصندل المعتق', i: 'photo/مجموعة الصندل المعتق.jfif', p: 700, d: 'خشب الصندل الصافي برائحة هادئة وعريقة', b: 'إصدار الوقار' },
+            { n: 'العود الملكي المعتق', i: 'photo/عطور العود الملكي.jfif', p: 650, d: 'عود فاخر ممزوج بالزعفران والعنبر', b: 'ثبات فائق' },
+            { n: 'عطر البصمة الأصيل', i: 'photo/عطر البصمة.jfif', p: 600, d: 'لمسة مسك وعنبر تترك أثراً راقياً', b: 'مميز' },
+            { n: 'مضاوي التراث الذهبي', i: 'photo/مضاوي.jfif', p: 580, d: 'مزيج عربي أصيل يليق بأهل الخبرة والذوق', b: 'تراث' },
+            { n: 'أود وود ريزيرف', i: 'photo/توم فورد أود وود.jfif', p: 690, d: 'خلاصة أخشاب العود والفيتيفر المركزة', b: 'خاص' },
+            { n: 'دهن عود الشيوخ', i: 'photo/دهن العود الكمبودي.jfif', p: 750, d: 'أفخم أنواع العود الكمبودي والهندي المعتق', b: 'نادر' },
+            { n: 'صندل وعنبر المجالس', i: 'photo/مجموعة الصندل المعتق.jfif', p: 620, d: 'دفء الصندل الطبيعي مع العنبر الرمادي', b: 'مجالس' }
+          ]
+        }
+      ];
 
-        <div class="text-right flex flex-col gap-10">
-             <h4 class="font-black text-sky-400 text-2xl uppercase border-b-2 border-sky-800 pb-2 inline-block shadow border transition transition border shadow border uppercase transition tracking shadow tracking-tighter transition shadow tracking shadow shadow border uppercase shadow border uppercase shadow border shadow shadow border uppercase tracking uppercase tracking shadow transition transition">فروع التصفح المباشر</h4>
-             <ul class="text-[16px] space-y-8 font-black uppercase transition border shadow border-emerald shadow border tracking-widest transition uppercase border transition tracking-tighter uppercase shadow transition border shadow transition transition tracking transition transition shadow shadow transition border border shadow transition border transition transition tracking shadow transition border uppercase shadow tracking uppercase uppercase italic tracking">
-                <li><a href="home.html" class="hover:text-white font-black underline shadow-md decoration-sky-600 transition shadow tracking tracking tracking transition uppercase border shadow-all tracking border transition uppercase border uppercase tracking tracking uppercase shadow uppercase shadow transition tracking uppercase">🏠 العودة للرئيسية</a></li>
-                <li><a href="men.html" class="hover:text-white font-bold transition tracking border tracking border shadow transition shadow border shadow border shadow uppercase border border-sky-800 shadow transition border transition shadow shadow transition border-t transition tracking shadow tracking shadow">مجموعة الرجال والعالمي</a></li>
-                <li><a href="women.html">ركن الأنوثة والنعومة</a></li>
-                <li><a href="older people.html" class="text-emerald-500 font-extrabold uppercase transition border transition tracking transition transition border border transition border border border-stone tracking-widest tracking shadow transition uppercase border tracking uppercase shadow uppercase tracking tracking shadow shadow uppercase shadow">عطور كبار السن ✨</a></li>
-                <li><a href="kids.html" class="text-yellow-400 font-black italic border-yellow-200">عطور الأطفال (🧸🍭)</a></li>
-             </ul>
-        </div>
-        
-        <div class="text-[13px] leading-loose opacity-40 font-bold border transition uppercase shadow transition shadow border border shadow uppercase border-stone border border transition border border border transition transition shadow shadow shadow border tracking border-white shadow uppercase border border uppercase shadow uppercase shadow border shadow uppercase italic uppercase italic tracking-tighter shadow-md uppercase transition transition shadow shadow transition transition border tracking tracking transition border shadow-all transition uppercase border shadow-all tracking transition border tracking border-white uppercase italic uppercase tracking-tighter transition uppercase shadow uppercase transition shadow transition transition transition">
-             جميع حقوق الكتالوج والعلامة التجارية محفوظة عام 2026. تضمن شركة LUXURY SCENT أن كافة المواد العطرية أصلية بمواصفات طبية آمنة وأعلى جودة للثبات والتركيز الزيتي الطبيعي لضمان أفضل تجربة عطرية متميزة وفريدة.
-        </div>
+      CATALOG_SECTIONS.forEach((section) => {
+        const grid = document.getElementById(section.gridId);
+        if (!grid) return;
+        const t = section.theme;
+        grid.innerHTML = section.items.map((item) => `
+          <div class="bg-white rounded-3xl p-5 border ${t.cardBorder} shadow-sm card-zoom transition-all flex flex-col justify-between">
+            <div>
+              <div class="relative ${t.imgBg} rounded-2xl p-3 mb-4 text-center overflow-hidden">
+                <span class="absolute top-2.5 right-2.5 ${t.badgeCls} text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-sm">${item.b}</span>
+                <img src="${item.i}" alt="${item.n}" loading="lazy" class="w-full aspect-square object-cover rounded-xl">
+              </div>
+              <h3 class="text-base font-extrabold text-slate-900 mb-1">${item.n}</h3>
+              <p class="text-xs text-slate-500 leading-relaxed mb-4">${item.d}</p>
+            </div>
+            <div class="flex items-center justify-between border-t border-slate-100 pt-3.5 gap-2">
+              <span class="${t.priceCls} text-lg font-extrabold">${item.p} <small class="text-xs font-bold">ج.م</small></span>
+              <button type="button" class="${t.btnCls} font-bold px-4 py-2 rounded-xl text-xs transition-colors whitespace-nowrap">أضف للسلة</button>
+            </div>
+          </div>
+        `).join('');
+      });
+    })();
+  </script>
+
+  <!-- Footer -->
+  <footer class="bg-slate-950 text-slate-400 py-16 border-t-4 border-sky-600">
+    <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-12 text-center md:text-right">
+      <div>
+        <div class="text-2xl text-sky-400 font-black tracking-wider mb-3">⚡ LUXURY SCENT</div>
+        <p class="text-xs leading-relaxed text-slate-400">
+          الكتالوج العطري الشامل لجميع أفراد العائلة — 20 صنفاً مختاراً في كل قسم بأعلى جودة وثبات.
+        </p>
+      </div>
+
+      <div>
+        <h4 class="font-bold text-white text-base mb-4 border-b border-slate-800 pb-2">أقسام المتجر</h4>
+        <ul class="space-y-2.5 text-sm font-medium">
+          <li><a href="index.html" class="hover:text-white transition">الرئيسية</a></li>
+          <li><a href="men.html" class="hover:text-white transition">عطور الرجال</a></li>
+          <li><a href="women.html" class="hover:text-white transition">عطور النساء</a></li>
+          <li><a href="kids.html" class="hover:text-white transition">عطور الأطفال</a></li>
+          <li><a href="older people.html" class="hover:text-white transition">عطور كبار السن</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4 class="font-bold text-white text-base mb-4 border-b border-slate-800 pb-2">الطلبات والمتابعة</h4>
+        <ul class="space-y-2.5 text-sm font-medium">
+          <li><a href="track.html" class="hover:text-white transition">متابعة حالة الطلب</a></li>
+          <li><a href="factory.html" class="hover:text-white transition">بوابة المصنع</a></li>
+        </ul>
+        <p class="text-xs text-slate-500 mt-4">جميع الحقوق محفوظة © 2026 LUXURY SCENT</p>
+      </div>
     </div>
   </footer>
 
