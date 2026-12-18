@@ -114,6 +114,21 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidEditProof(data) {
+      return data.keys().hasAll(['updatedAt']) &&
+        data.keys().hasOnly(['updatedAt']) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isCustomerEditableStatus(status) {
+      return status in ['جديد في الانتظار', 'قيد التركيب والتصنيع'];
+    }
+
+    function hasFreshCustomerEditProof(orderId) {
+      return existsAfter(/databases/$(database)/documents/orders/$(orderId)/editProof/$(existing().normalizedPhone)) &&
+        getAfter(/databases/$(database)/documents/orders/$(orderId)/editProof/$(existing().normalizedPhone)).data.updatedAt == request.time;
+    }
+
     // 1. Private Full Orders (PII isolated strictly to Factory Admins)
     match /orders/{orderId} {
       allow get: if isValidId(orderId) && isAdmin();
@@ -127,22 +142,60 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         existsAfter(/databases/$(database)/documents/orderTrackings/$(orderId));
       allow update: if isValidId(orderId) &&
-        isAdmin() &&
         isValidOrder(incoming()) &&
         incoming().id == existing().id &&
         incoming().createdAt == existing().createdAt &&
         incoming().sourcePage == existing().sourcePage &&
         incoming().updatedAt == request.time &&
         (
-          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'factoryNotes', 'updatedAt']) ||
-          incoming().diff(existing()).affectedKeys().hasOnly([
-            'customerName', 'customerPhone', 'normalizedPhone', 'customerAddress',
-            'purchaseType', 'paymentMethod', 'concentration', 'bottleSize',
-            'giftWrap', 'notes', 'factoryNotes', 'status',
-            'items', 'subtotal', 'discount', 'giftFee', 'total', 'updatedAt'
-          ])
+          (
+            isAdmin() &&
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'factoryNotes', 'updatedAt']) ||
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'customerName', 'customerPhone', 'normalizedPhone', 'customerAddress',
+                'purchaseType', 'paymentMethod', 'concentration', 'bottleSize',
+                'giftWrap', 'notes', 'factoryNotes', 'status',
+                'items', 'subtotal', 'discount', 'giftFee', 'total', 'updatedAt'
+              ])
+            )
+          ) ||
+          (
+            isCustomerEditableStatus(existing().status) &&
+            incoming().status == existing().status &&
+            incoming().factoryNotes == existing().factoryNotes &&
+            incoming().customerName == existing().customerName &&
+            incoming().customerPhone == existing().customerPhone &&
+            incoming().normalizedPhone == existing().normalizedPhone &&
+            incoming().paymentMethod == existing().paymentMethod &&
+            incoming().items[0].price is number && incoming().items[0].price >= 50 &&
+            incoming().items[0].qty is int && incoming().items[0].qty >= 1 &&
+            incoming().subtotal >= 50 &&
+            incoming().total >= 50 &&
+            (incoming().purchaseType == 'طلب جملة / كميات' || incoming().discount == 0) &&
+            incoming().discount <= incoming().subtotal * 0.11 &&
+            incoming().total >= incoming().subtotal - incoming().discount &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'customerAddress', 'purchaseType', 'concentration', 'bottleSize',
+              'giftWrap', 'notes', 'items', 'subtotal', 'discount', 'giftFee', 'total', 'updatedAt'
+            ]) &&
+            hasFreshCustomerEditProof(orderId) &&
+            getAfter(/databases/$(database)/documents/orderTrackings/$(orderId)).data.updatedAt == request.time &&
+            getAfter(/databases/$(database)/documents/orderTrackings/$(orderId)).data.total == incoming().total
+          )
         );
       allow delete: if isValidId(orderId) && isAdmin();
+
+      // Write-only phone verification subcollection proving customer ownership during atomic edits
+      match /editProof/{phoneKey} {
+        allow get, list, delete: if isValidId(orderId) && isValidId(phoneKey) && isAdmin();
+        allow create, update: if isValidId(orderId) &&
+          isValidId(phoneKey) &&
+          phoneKey.matches('^[0-9]{6,20}$') &&
+          isValidEditProof(incoming()) &&
+          incoming().updatedAt == request.time &&
+          get(/databases/$(database)/documents/orders/$(orderId)).data.normalizedPhone == phoneKey;
+      }
     }
 
     // 2. Public Non-PII Tracking View (get by exact orderId only; no list)
@@ -157,17 +210,33 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         existsAfter(/databases/$(database)/documents/orders/$(orderId));
       allow update: if isValidId(orderId) &&
-        isAdmin() &&
         isValidOrderTracking(incoming()) &&
         incoming().orderId == existing().orderId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
         (
-          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'factoryNotes', 'updatedAt']) ||
-          incoming().diff(existing()).affectedKeys().hasOnly([
-            'customerFirstName', 'purchaseType', 'concentration', 'bottleSize',
-            'status', 'factoryNotes', 'items', 'total', 'updatedAt'
-          ])
+          (
+            isAdmin() &&
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'factoryNotes', 'updatedAt']) ||
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'customerFirstName', 'purchaseType', 'concentration', 'bottleSize',
+                'status', 'factoryNotes', 'items', 'total', 'updatedAt'
+              ])
+            )
+          ) ||
+          (
+            isCustomerEditableStatus(existing().status) &&
+            incoming().customerFirstName == existing().customerFirstName &&
+            incoming().status == existing().status &&
+            incoming().factoryNotes == existing().factoryNotes &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'purchaseType', 'concentration', 'bottleSize', 'items', 'total', 'updatedAt'
+            ]) &&
+            getAfter(/databases/$(database)/documents/orders/$(orderId)).data.updatedAt == request.time &&
+            getAfter(/databases/$(database)/documents/orders/$(orderId)).data.total == incoming().total &&
+            getAfter(/databases/$(database)/documents/orders/$(orderId)).data.items.size() == incoming().items.size()
+          )
         );
       allow delete: if isValidId(orderId) && isAdmin();
     }

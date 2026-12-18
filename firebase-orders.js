@@ -594,6 +594,97 @@ export async function deleteFactoryOrder(orderId, customerPhone = '') {
   }
 }
 
+export async function updateCustomerCloudOrder(orderId, verificationPhone, payload) {
+  const { db, auth } = await initFirebase();
+  const cleanId = String(orderId || '').trim();
+  if (!/^[a-zA-Z0-9_-]{1,40}$/.test(cleanId)) {
+    throw new Error('رقم الطلب غير صالح.');
+  }
+
+  const normPhone = normalizePhone(verificationPhone).slice(0, 20);
+  if (normPhone.length < 6) {
+    throw new Error('يرجى إدخال رقم الهاتف المسجل في الطلب (6 أرقام على الأقل) لتأكيد التعديل.');
+  }
+
+  const rawItems = Array.isArray(payload.items) ? payload.items.slice(0, 50) : [];
+  if (rawItems.length === 0) {
+    throw new Error('يجب أن يحتوي الطلب على عطر واحد على الأقل.');
+  }
+
+  const sanitizedItems = rawItems.map((item) => ({
+    name: String(item.name || '').trim().slice(0, 120) || 'عطر فاخر',
+    category: String(item.category || 'عام').trim().slice(0, 60) || 'عام',
+    price: Math.max(50, Math.round(Number(item.price) || 550)),
+    qty: Math.max(1, Math.min(500, Math.floor(Number(item.qty) || 1))),
+    image: sanitizeImageUrl(item.image)
+  }));
+
+  const purchaseType = String(payload.purchaseType || 'شراء فوري (قطاعي)').trim().slice(0, 80);
+  const concentration = String(payload.concentration || 'تركيز قياسي 20% (Eau de Parfum)').trim().slice(0, 80);
+  const bottleSize = String(payload.bottleSize || '100 مل (قياسي)').trim().slice(0, 60);
+  const giftWrap = Boolean(payload.giftWrap) || purchaseType === 'طلب هدية وتغليف فاخر';
+  const notes = String(payload.notes || '').trim().slice(0, 500);
+  const newAddress = String(payload.customerAddress || '').trim().slice(0, 200);
+
+  const subtotal = sanitizedItems.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const discount = purchaseType === 'طلب جملة / كميات' ? Math.round(subtotal * 0.10) : 0;
+  const giftFee = giftWrap && subtotal > 0 && subtotal < 1000 ? 50 : 0;
+  const total = Math.max(50, subtotal - discount + giftFee);
+
+  const orderUpdates = {
+    purchaseType,
+    concentration,
+    bottleSize,
+    giftWrap,
+    notes,
+    items: sanitizedItems,
+    subtotal,
+    discount,
+    giftFee,
+    total,
+    updatedAt: serverTimestamp()
+  };
+  if (newAddress) {
+    orderUpdates.customerAddress = newAddress;
+  }
+
+  const trackingUpdates = {
+    purchaseType,
+    concentration,
+    bottleSize,
+    items: sanitizedItems,
+    total,
+    updatedAt: serverTimestamp()
+  };
+
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'orders', cleanId, 'editProof', normPhone), {
+    updatedAt: serverTimestamp()
+  });
+  batch.update(doc(db, 'orders', cleanId), orderUpdates);
+  batch.update(doc(db, 'orderTrackings', cleanId), trackingUpdates);
+
+  try {
+    await batch.commit();
+    return {
+      purchaseType,
+      concentration,
+      bottleSize,
+      giftWrap,
+      notes,
+      customerAddress: newAddress || undefined,
+      items: sanitizedItems,
+      subtotal,
+      discount,
+      giftFee,
+      total,
+      updatedAt: new Date().toISOString()
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `orders/${cleanId}`, auth);
+  }
+}
+
 if (typeof window !== 'undefined') {
   window.LuxuryFirebase = {
     initFirebase,
@@ -605,7 +696,8 @@ if (typeof window !== 'undefined') {
     listFactoryOrders,
     subscribeFactoryOrders,
     updateFactoryOrder,
-    deleteFactoryOrder
+    deleteFactoryOrder,
+    updateCustomerCloudOrder
   };
   initFirebase().catch((err) => {
     console.error('Firebase init error:', err);

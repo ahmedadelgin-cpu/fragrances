@@ -241,6 +241,18 @@
         }
       },
       "required": ["email", "role"]
+    },
+    "OrderEditProof": {
+      "title": "OrderEditProof",
+      "description": "Write-only phone verification timestamp proving the customer knows the order's registered normalized phone during an atomic order edit.",
+      "type": "object",
+      "properties": {
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["updatedAt"]
     }
   },
   "firestore": {
@@ -248,7 +260,13 @@
       "schema": {
         "$ref": "#/entities/Order"
       },
-      "description": "Private full customer orders managed by factory admins."
+      "description": "Private full customer orders managed by factory admins and editable by verified customers before packing."
+    },
+    "/orders/{orderId}/editProof/{phoneKey}": {
+      "schema": {
+        "$ref": "#/entities/OrderEditProof"
+      },
+      "description": "Write-only subcollection proving customer phone ownership during same-batch order edits."
     },
     "/orderTrackings/{orderId}": {
       "schema": {
