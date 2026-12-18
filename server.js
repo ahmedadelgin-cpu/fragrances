@@ -9,9 +9,13 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
-const DATA_DIR = path.join(__dirname, 'data');
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const BUNDLED_DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = IS_SERVERLESS ? path.join('/tmp', 'luxury-scent-data') : BUNDLED_DATA_DIR;
 const ORDERS_FILE = path.join(DATA_DIR, 'orders.json');
 const FACTORY_AUTH_FILE = path.join(DATA_DIR, 'factory-auth.json');
+const BUNDLED_ORDERS_FILE = path.join(BUNDLED_DATA_DIR, 'orders.json');
+const BUNDLED_FACTORY_AUTH_FILE = path.join(BUNDLED_DATA_DIR, 'factory-auth.json');
 
 // In-memory fallback signing key if SESSION_SECRET is not provided in env
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
@@ -34,11 +38,14 @@ function ensureDataDir() {
 
 function readOrders() {
   ensureDataDir();
-  if (!fs.existsSync(ORDERS_FILE)) {
+  const targetFile = fs.existsSync(ORDERS_FILE)
+    ? ORDERS_FILE
+    : (IS_SERVERLESS && fs.existsSync(BUNDLED_ORDERS_FILE) ? BUNDLED_ORDERS_FILE : null);
+  if (!targetFile) {
     return [];
   }
   try {
-    const raw = fs.readFileSync(ORDERS_FILE, 'utf8');
+    const raw = fs.readFileSync(targetFile, 'utf8');
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
   } catch {
@@ -58,9 +65,12 @@ function getEnvFactoryPassword() {
 
 function readClaimedAuth() {
   ensureDataDir();
-  if (!fs.existsSync(FACTORY_AUTH_FILE)) return null;
+  const targetFile = fs.existsSync(FACTORY_AUTH_FILE)
+    ? FACTORY_AUTH_FILE
+    : (IS_SERVERLESS && fs.existsSync(BUNDLED_FACTORY_AUTH_FILE) ? BUNDLED_FACTORY_AUTH_FILE : null);
+  if (!targetFile) return null;
   try {
-    const parsed = JSON.parse(fs.readFileSync(FACTORY_AUTH_FILE, 'utf8'));
+    const parsed = JSON.parse(fs.readFileSync(targetFile, 'utf8'));
     if (parsed && typeof parsed.salt === 'string' && typeof parsed.hash === 'string') {
       return parsed;
     }
@@ -254,7 +264,11 @@ app.post('/api/orders', (req, res) => {
   }
 
   const orders = readOrders();
-  const nextNumber = orders.length + 1001;
+  const maxOrderNum = orders.reduce((max, o) => {
+    const m = /^ORD-(\d+)$/.exec(String(o.id || ''));
+    return m ? Math.max(max, parseInt(m[1], 10)) : max;
+  }, 1000);
+  const nextNumber = maxOrderNum + 1;
   const sanitizedItems = items.slice(0, 50).map((item) => ({
     name: String(item.name || '').trim().slice(0, 120),
     category: String(item.category || 'عام').trim().slice(0, 60),
@@ -301,6 +315,10 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server listening on http://0.0.0.0:${PORT}`);
-});
+if (!IS_SERVERLESS) {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server listening on http://0.0.0.0:${PORT}`);
+  });
+}
+
+export default app;

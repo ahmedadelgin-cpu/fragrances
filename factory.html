@@ -102,6 +102,14 @@
         جاري التحقق من حالة الأمان...
       </div>
 
+      <!-- Auth Connection Error + Retry -->
+      <div id="auth-error-box" class="hidden rounded-xl border border-rose-200 bg-rose-50 p-4 text-center space-y-3">
+        <p id="auth-error-msg" class="text-xs font-bold text-rose-800">تعذر الاتصال بالخادم، يرجى المحاولة مرة أخرى.</p>
+        <button id="auth-retry-btn" type="button" class="px-4 py-2 text-xs font-bold bg-rose-700 hover:bg-rose-800 text-white rounded-lg transition-colors">
+          إعادة المحاولة
+        </button>
+      </div>
+
       <!-- First-Run Admin Password Claim Form -->
       <form id="factory-setup-form" class="hidden space-y-4" novalidate>
         <div>
@@ -445,17 +453,24 @@
 
     async function initAuthGate() {
       const loadingEl = document.getElementById('auth-loading');
+      const errorBox = document.getElementById('auth-error-box');
+      const errorMsg = document.getElementById('auth-error-msg');
       const setupForm = document.getElementById('factory-setup-form');
       const loginForm = document.getElementById('factory-login-form');
       const titleEl = document.getElementById('auth-gate-title');
       const descEl = document.getElementById('auth-gate-desc');
 
       loadingEl.classList.remove('hidden');
+      errorBox.classList.add('hidden');
       setupForm.classList.add('hidden');
       loginForm.classList.add('hidden');
 
       try {
         const res = await fetch('/api/factory/status', { headers: authHeaders() });
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          throw new Error(`HTTP ${res.status}`);
+        }
         const data = await res.json();
         loadingEl.classList.add('hidden');
 
@@ -469,7 +484,9 @@
           loginForm.classList.remove('hidden');
         }
       } catch {
-        loadingEl.textContent = 'تعذر الاتصال بالخادم، يرجى المحاولة مرة أخرى.';
+        loadingEl.classList.add('hidden');
+        errorMsg.textContent = 'تعذر الاتصال بخادم المصنع (/api). تأكد من تشغيل الخادم أو إعادة نشر ملفات السيرفر.';
+        errorBox.classList.remove('hidden');
       }
     }
 
@@ -817,6 +834,8 @@
         document.getElementById('wo-save-notes-btn').textContent = 'حفظ';
       }, 1400);
     });
+
+    document.getElementById('auth-retry-btn').addEventListener('click', initAuthGate);
 
     initAuthGate();
   </script>
