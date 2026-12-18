@@ -109,15 +109,14 @@
     const count = getCartCount(cart);
     const subtotal = getCartSubtotal(cart);
 
-    // Update header cart badge across all existing pages
-    const headerCart = document.querySelector('header a[href="shopping.html"]');
-    if (headerCart) {
-      const badge = headerCart.querySelector('span.rounded-full');
+    // Update header cart badges across all pages
+    document.querySelectorAll('header [data-open-cart]').forEach((headerCart) => {
+      const badge = headerCart.querySelector('[data-cart-badge], span.rounded-full');
       if (badge) {
         badge.textContent = String(count);
         badge.classList.remove('animate-pulse');
       }
-    }
+    });
 
     // Update floating cart bar
     const floatCount = document.getElementById('ls-floating-count');
@@ -486,13 +485,13 @@
   }
 
   function wireHeaderCartAndNav() {
-    const headerCart = document.querySelector('header a[href="shopping.html"]');
-    if (headerCart) {
+    window.openLuxuryCart = openDrawer;
+    document.querySelectorAll('header [data-open-cart]').forEach((headerCart) => {
       headerCart.addEventListener('click', (e) => {
         e.preventDefault();
         openDrawer();
       });
-    }
+    });
   }
 
   function parsePriceFromCard(card) {

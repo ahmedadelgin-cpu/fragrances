@@ -64,13 +64,13 @@
     <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
       
       <!-- Cart -->
-      <a href="shopping.html" class="flex items-center gap-2 cursor-pointer hover:bg-yellow-400 p-2 rounded-xl transition-all">
+      <button type="button" data-open-cart="true" aria-label="فتح السلة" class="flex items-center gap-2 cursor-pointer hover:bg-yellow-400 p-2 rounded-xl transition-all">
         <div class="relative">
           <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
-          <span class="absolute -top-1 -right-1 bg-sky-500 text-white font-extrabold text-xs rounded-full w-5 h-5 flex items-center justify-center">1</span>
+          <span data-cart-badge class="absolute -top-1 -right-1 bg-sky-500 text-white font-extrabold text-xs rounded-full w-5 h-5 flex items-center justify-center">0</span>
         </div>
-        <span class="font-bold text-sm">حقيبتي</span>
-      </a>
+        <span class="font-bold text-sm">السلة</span>
+      </button>
 
       <!-- Logo -->
       <div class="text-center">
@@ -197,6 +197,6 @@
     </div>
   </footer>
 
-  <script src="cart-store.js"></script>
+  <script src="cart-store.js?v=2"></script>
 </body>
 </html>
