@@ -43,6 +43,19 @@ app.get('/api/orders', (req, res) => {
   res.json({ orders: readOrders() });
 });
 
+app.get('/api/orders/lookup', (req, res) => {
+  const q = String(req.query.q || '').trim().toLowerCase();
+  if (!q) {
+    return res.json({ orders: [] });
+  }
+  const orders = readOrders().filter((o) =>
+    String(o.id).toLowerCase() === q ||
+    String(o.customerPhone).toLowerCase() === q ||
+    String(o.customerPhone).replace(/\s+/g, '').includes(q)
+  );
+  res.json({ orders });
+});
+
 app.post('/api/orders', (req, res) => {
   const body = req.body || {};
   const items = Array.isArray(body.items) ? body.items : [];

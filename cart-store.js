@@ -219,7 +219,10 @@
     wrapper.innerHTML = `
       <!-- Persistent Floating Cart Button Visible Across All Pages -->
       <div class="fixed bottom-5 left-5 z-40 flex items-center gap-2">
-        <a href="factory.html" class="hidden sm:inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-3 rounded-full shadow-lg border border-slate-700 transition-colors">
+        <a href="track.html" class="hidden sm:inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-900 text-xs font-bold px-4 py-3 rounded-full shadow-lg border border-slate-300 transition-colors">
+          <span>متابعة الطلب</span>
+        </a>
+        <a href="factory.html" class="hidden sm:inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-3 rounded-full shadow-lg border border-slate-700 transition-colors">
           <span>بوابة المصنع</span>
         </a>
         <button id="ls-floating-cart-btn" type="button" class="inline-flex items-center gap-2.5 bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold px-5 py-3 rounded-full shadow-xl border border-sky-500 transition-transform active:scale-95">
@@ -467,10 +470,13 @@
         }
       } catch { /* ignore */ }
 
-      // Clear cart and redirect to Factory page
+      // Save last order ID for customer tracking and redirect to track.html
+      try {
+        localStorage.setItem('luxury_scent_last_order_id', createdOrder.id);
+      } catch { /* ignore */ }
       saveCart([]);
       syncCartBadges();
-      window.location.href = `factory.html?newOrder=${encodeURIComponent(createdOrder.id)}`;
+      window.location.href = `track.html?order=${encodeURIComponent(createdOrder.id)}&new=1`;
     });
   }
 

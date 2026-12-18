@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>متابعة الطلب — LUXURY SCENT</title>
+  <link rel="icon" type="image/jpeg" href="photo/لوجو ابو كيان.jfif">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Readex+Pro:wght@500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Readex Pro', 'Tajawal', 'sans-serif'],
+            sans: ['Tajawal', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Tajawal', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Readex Pro', 'Tajawal', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #FFFFFF !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- 3-Zone Top Bar -->
+  <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-40">
+    <div class="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+      <a href="index.html" class="font-display text-lg sm:text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
+        LUXURY SCENT
+      </a>
+
+      <nav aria-label="التنقل الرئيسي" class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+        <a href="index.html" class="hover:text-slate-900 hover:underline underline-offset-8 py-1 whitespace-nowrap shrink-0">الرئيسية</a>
+        <a href="men.html" class="hover:text-slate-900 hover:underline underline-offset-8 py-1 whitespace-nowrap shrink-0">الرجال</a>
+        <a href="women.html" class="hover:text-slate-900 hover:underline underline-offset-8 py-1 whitespace-nowrap shrink-0">النساء</a>
+        <a href="shopping.html" class="hover:text-slate-900 hover:underline underline-offset-8 py-1 whitespace-nowrap shrink-0">الكتالوج الشامل</a>
+        <a href="track.html" aria-current="page" class="text-slate-900 font-bold underline underline-offset-8 decoration-2 decoration-sky-700 py-1 whitespace-nowrap shrink-0">متابعة الطلب</a>
+      </nav>
+
+      <div class="flex items-center gap-3 shrink-0">
+        <a href="index.html" class="inline-flex items-center justify-center min-h-[40px] px-4 py-2 text-xs sm:text-sm font-bold text-white bg-sky-700 hover:bg-sky-800 rounded-lg whitespace-nowrap shrink-0 transition-colors">
+          متابعة التسوق
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+
+    <!-- Success Notice if arriving right after purchase -->
+    <div id="just-ordered-banner" class="no-print hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <p class="text-sm font-bold text-emerald-950">تم إرسال طلبك بنجاح إلى المصنع</p>
+        <p id="just-ordered-text" class="text-xs text-emerald-800">يمكنك متابعة مراحل تصنيع وتجهيز عطرك من هذه الصفحة في أي وقت.</p>
+      </div>
+      <a href="factory.html" class="inline-flex items-center justify-center px-4 py-2 text-xs font-bold bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100 rounded-lg whitespace-nowrap shrink-0">
+        عرض في صفحة المصنع
+      </a>
+    </div>
+
+    <!-- Search Card -->
+    <section class="no-print bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5">
+      <div class="max-w-2xl space-y-2">
+        <p class="text-xs font-bold text-sky-800">خدمة عملاء LUXURY SCENT</p>
+        <h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900">
+          تتبع حالة طلبك لحظة بلحظة
+        </h1>
+        <p class="text-sm text-slate-600">
+          أدخل رقم الطلب (مثال: <span class="font-mono font-semibold">ORD-1001</span>) أو رقم الهاتف المسجل عند الشراء للاطلاع على مرحلة التصنيع والتجهيز بالمصنع.
+        </p>
+      </div>
+
+      <form id="track-search-form" class="flex flex-col sm:flex-row gap-3 max-w-2xl">
+        <label for="track-input" class="sr-only">رقم الطلب أو رقم الهاتف</label>
+        <input id="track-input" type="text" placeholder="أدخل رقم الطلب أو رقم الهاتف..." class="flex-1 h-12 px-4 text-sm font-mono bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600">
+        <button type="submit" class="h-12 px-7 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold rounded-xl whitespace-nowrap shrink-0 transition-colors">
+          بحث عن الطلب
+        </button>
+      </form>
+
+      <!-- Recent orders saved on this device -->
+      <div id="recent-orders-wrap" class="hidden pt-2 border-t border-slate-100">
+        <p class="text-xs font-bold text-slate-500 mb-2">طلباتك المسجلة من هذا الجهاز:</p>
+        <div id="recent-orders-list" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <!-- Empty / Not Found State -->
+    <section id="track-empty" class="hidden bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-3">
+      <p id="track-empty-title" class="text-base font-bold text-slate-900">لم يتم العثور على طلب مطابق</p>
+      <p id="track-empty-desc" class="text-xs text-slate-500 max-w-md mx-auto">
+        تأكد من كتابة رقم الطلب أو رقم الهاتف بشكل صحيح، أو أضف عطوراً إلى السلة وأتمم الشراء لبدء المتابعة.
+      </p>
+      <a href="index.html" class="inline-flex items-center justify-center min-h-[40px] px-5 py-2 text-xs font-bold bg-sky-700 text-white rounded-lg hover:bg-sky-800">
+        تصفح العطور
+      </a>
+    </section>
+
+    <!-- Multiple Matches Picker (if searching by phone with multiple orders) -->
+    <section id="multi-orders-wrap" class="no-print hidden bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+      <p class="text-xs font-bold text-slate-600">تم العثور على أكثر من طلب لهذا الرقم — اختر الطلب لعرض تفاصيله:</p>
+      <div id="multi-orders-list" class="flex flex-wrap gap-2"></div>
+    </section>
+
+    <!-- Active Tracked Order Result -->
+    <section id="track-result" class="hidden space-y-6">
+
+      <!-- Status Timeline Card -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+          <div>
+            <p class="text-xs text-slate-500">رقم الطلب</p>
+            <h2 id="res-id" class="font-mono text-2xl font-bold text-slate-900 mt-0.5 tabular-nums">ORD-0000</h2>
+            <p id="res-date" class="font-mono text-xs text-slate-500 mt-1 tabular-nums">—</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="text-right sm:text-left">
+              <p class="text-xs text-slate-500">الحالة الحالية بالمصنع</p>
+              <p id="res-status-badge" class="text-sm font-bold text-sky-800 mt-0.5">—</p>
+            </div>
+            <button id="refresh-status-btn" type="button" class="no-print h-10 px-4 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg transition-colors">
+              تحديث الحالة
+            </button>
+            <button id="print-receipt-btn" type="button" class="no-print h-10 px-4 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition-colors">
+              طباعة الملخص
+            </button>
+          </div>
+        </div>
+
+        <!-- 5-Stage Factory Progress Stepper -->
+        <div>
+          <p class="text-xs font-bold text-slate-500 mb-4">مراحل تجهيز وتصنيع الطلب</p>
+          <div id="stages-stepper" class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Factory Technician Update Note (if any) -->
+        <div id="res-factory-notes-box" class="hidden bg-sky-50 border border-sky-200 rounded-xl p-4 text-xs text-sky-950">
+          <span class="font-bold">تحديث من فريق المصنع: </span>
+          <span id="res-factory-notes"></span>
+        </div>
+      </div>
+
+      <!-- Full Order Details & Items -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+        <h3 class="font-display text-lg font-bold text-slate-900">تفاصيل الطلب ومواصفات العطور</h3>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <div class="space-y-1">
+            <p class="font-bold text-slate-500">بيانات المستلم</p>
+            <p id="res-cust-name" class="text-sm font-bold text-slate-900">—</p>
+            <p id="res-cust-phone" class="font-mono text-slate-700 tabular-nums" dir="ltr">—</p>
+            <p id="res-cust-addr" class="text-slate-600">—</p>
+          </div>
+          <div class="space-y-1">
+            <p class="font-bold text-slate-500">نوع الشراء والدفع</p>
+            <p id="res-purchase-type" class="text-sm font-bold text-slate-900">—</p>
+            <p id="res-payment" class="text-slate-700">—</p>
+            <p id="res-source" class="text-slate-500">—</p>
+          </div>
+          <div class="space-y-1">
+            <p class="font-bold text-slate-500">المواصفات المطلوبة</p>
+            <p id="res-bottle" class="text-sm font-bold text-slate-900">—</p>
+            <p id="res-concentration" class="text-slate-700">—</p>
+            <p id="res-gift" class="text-slate-600">—</p>
+          </div>
+        </div>
+
+        <div id="res-cust-notes-box" class="hidden border border-slate-200 rounded-xl p-3.5 text-xs text-slate-700">
+          <span class="font-bold text-slate-900">ملاحظاتك المسجلة: </span>
+          <span id="res-cust-notes"></span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-right border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-bold text-slate-500">
+                <th class="py-3">العطر</th>
+                <th class="py-3">القسم</th>
+                <th class="py-3 text-center">الكمية</th>
+                <th class="py-3">السعر</th>
+                <th class="py-3 text-left">الإجمالي</th>
+              </tr>
+            </thead>
+            <tbody id="res-items-tbody" class="divide-y divide-slate-100">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="border-t border-slate-200 pt-4 space-y-1.5 text-sm">
+          <div class="flex justify-between text-slate-600">
+            <span>المجموع الفرعي</span>
+            <span id="res-subtotal" class="font-mono tabular-nums">0 ج.م</span>
+          </div>
+          <div id="res-discount-row" class="hidden flex justify-between text-emerald-700 font-medium">
+            <span>خصم الجملة</span>
+            <span id="res-discount" class="font-mono tabular-nums">-0 ج.م</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>التغليف</span>
+            <span id="res-gift-fee" class="font-mono tabular-nums">0 ج.م</span>
+          </div>
+          <div class="flex justify-between items-baseline border-t border-slate-200 pt-3 text-base font-bold text-slate-900">
+            <span>الإجمالي</span>
+            <span id="res-total" class="font-mono text-xl tabular-nums">0 ج.م</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="no-print bg-white border-t border-slate-200 py-8 mt-10">
+    <div class="max-w-[1200px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <span>LUXURY SCENT · متابعة الطلبات</span>
+      <div class="flex flex-wrap items-center gap-5 font-medium text-slate-600">
+        <a href="index.html" class="hover:text-slate-900">الرئيسية</a>
+        <a href="men.html" class="hover:text-slate-900">الرجال</a>
+        <a href="women.html" class="hover:text-slate-900">النساء</a>
+        <a href="kids.html" class="hover:text-slate-900">الأطفال</a>
+        <a href="older people.html" class="hover:text-slate-900">كبار السن</a>
+        <a href="factory.html" class="hover:text-slate-900">بوابة المصنع</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const BACKUP_KEY = 'luxury_scent_factory_orders_v1';
+    const LAST_ORDER_KEY = 'luxury_scent_last_order_id';
+
+    const STAGES = [
+      { key: 'جديد في الانتظار', title: 'استلام الطلب', desc: 'وصل الطلب إلى المصنع' },
+      { key: 'قيد التركيب والتصنيع', title: 'التركيب والتصنيع', desc: 'تحضير الخلطة العطرية' },
+      { key: 'جاري التعبئة والتغليف', title: 'التعبئة والتغليف', desc: 'تعبئة العبوات والتغليف' },
+      { key: 'جاهز للتسليم', title: 'جاهز للتسليم', desc: 'خرج من المصنع للشحن' },
+      { key: 'تم التسليم', title: 'تم التسليم', desc: 'وصل الطلب للعميل' }
+    ];
+
+    let currentOrder = null;
+
+    function formatMoney(n) {
+      return Number(n || 0).toLocaleString('en-US') + ' ج.م';
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      return d.toLocaleString('ar-EG', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function loadLocalBackup() {
+      try {
+        const raw = localStorage.getItem(BACKUP_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    async function fetchAllOrders() {
+      let apiOrders = [];
+      try {
+        const res = await fetch('/api/orders');
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.orders)) apiOrders = data.orders;
+        }
+      } catch { /* fallback */ }
+
+      const map = new Map();
+      apiOrders.forEach((o) => map.set(o.id, o));
+      loadLocalBackup().forEach((o) => {
+        if (!map.has(o.id)) map.set(o.id, o);
+      });
+      return Array.from(map.values()).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    }
+
+    function renderRecentDeviceOrders(allOrders) {
+      const localOrders = loadLocalBackup();
+      const wrap = document.getElementById('recent-orders-wrap');
+      const list = document.getElementById('recent-orders-list');
+      if (localOrders.length === 0 && allOrders.length === 0) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      const source = localOrders.length > 0 ? localOrders.slice(0, 5) : allOrders.slice(0, 5);
+      wrap.classList.remove('hidden');
+      list.innerHTML = source.map((o) => `
+        <button type="button" data-quick-order="${o.id}" class="px-3 py-1.5 text-xs font-mono font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg transition-colors">
+          ${o.id} · ${o.customerName}
+        </button>
+      `).join('');
+    }
+
+    function renderOrderResult(order) {
+      currentOrder = order;
+      document.getElementById('track-empty').classList.add('hidden');
+      document.getElementById('track-result').classList.remove('hidden');
+
+      document.getElementById('res-id').textContent = order.id;
+      document.getElementById('res-date').textContent = formatDate(order.createdAt);
+      document.getElementById('res-status-badge').textContent = order.status;
+
+      // Render 5-stage progress stepper
+      const currentIdx = Math.max(0, STAGES.findIndex((s) => s.key === order.status));
+      document.getElementById('stages-stepper').innerHTML = STAGES.map((stage, idx) => {
+        const isDone = idx < currentIdx || (idx === currentIdx && order.status === 'تم التسليم');
+        const isCurrent = idx === currentIdx && order.status !== 'تم التسليم';
+        let cardClass = 'border-slate-200 bg-slate-50/70 text-slate-500';
+        let tagText = 'قادم';
+        if (isDone) {
+          cardClass = 'border-emerald-200 bg-emerald-50 text-emerald-900';
+          tagText = 'مكتمل ✓';
+        } else if (isCurrent) {
+          cardClass = 'border-sky-500 bg-sky-50 text-sky-950 ring-1 ring-sky-500';
+          tagText = 'المرحلة الحالية';
+        }
+        return `
+          <div class="border rounded-xl p-3.5 space-y-1 ${cardClass}">
+            <div class="flex items-center justify-between text-[11px] font-bold">
+              <span class="font-mono">0${idx + 1}</span>
+              <span>${tagText}</span>
+            </div>
+            <p class="text-sm font-bold">${stage.title}</p>
+            <p class="text-[11px] opacity-80">${stage.desc}</p>
+          </div>
+        `;
+      }).join('');
+
+      const fNotesBox = document.getElementById('res-factory-notes-box');
+      if (order.factoryNotes) {
+        fNotesBox.classList.remove('hidden');
+        document.getElementById('res-factory-notes').textContent = order.factoryNotes;
+      } else {
+        fNotesBox.classList.add('hidden');
+      }
+
+      document.getElementById('res-cust-name').textContent = order.customerName;
+      document.getElementById('res-cust-phone').textContent = order.customerPhone;
+      document.getElementById('res-cust-addr').textContent = order.customerAddress || 'غير محدد';
+      document.getElementById('res-purchase-type').textContent = order.purchaseType;
+      document.getElementById('res-payment').textContent = `الدفع: ${order.paymentMethod}`;
+      document.getElementById('res-source').textContent = `المصدر: ${order.sourcePage || 'المتجر'}`;
+      document.getElementById('res-bottle').textContent = `الحجم: ${order.bottleSize || '100 مل'}`;
+      document.getElementById('res-concentration').textContent = `التركيز: ${order.concentration || '20%'}`;
+      document.getElementById('res-gift').textContent = order.giftWrap ? 'التغليف: تغليف هدايا فاخر' : 'التغليف: قياسي';
+
+      const cNotesBox = document.getElementById('res-cust-notes-box');
+      if (order.notes) {
+        cNotesBox.classList.remove('hidden');
+        document.getElementById('res-cust-notes').textContent = order.notes;
+      } else {
+        cNotesBox.classList.add('hidden');
+      }
+
+      document.getElementById('res-items-tbody').innerHTML = (order.items || []).map((i) => `
+        <tr>
+          <td class="py-3 font-bold text-slate-900">
+            <div class="flex items-center gap-2.5">
+              ${i.image ? `<img src="${i.image}" alt="${i.name}" class="w-9 h-9 rounded-md object-cover border border-slate-200">` : ''}
+              <span>${i.name}</span>
+            </div>
+          </td>
+          <td class="py-3 text-xs text-slate-600">${i.category || 'عام'}</td>
+          <td class="py-3 text-center font-mono font-bold tabular-nums">${i.qty}</td>
+          <td class="py-3 font-mono text-slate-600 tabular-nums">${formatMoney(i.price)}</td>
+          <td class="py-3 text-left font-mono font-bold text-slate-900 tabular-nums">${formatMoney(i.price * i.qty)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('res-subtotal').textContent = formatMoney(order.subtotal);
+      const discRow = document.getElementById('res-discount-row');
+      if (order.discount > 0) {
+        discRow.classList.remove('hidden');
+        document.getElementById('res-discount').textContent = `-${formatMoney(order.discount)}`;
+      } else {
+        discRow.classList.add('hidden');
+      }
+      document.getElementById('res-gift-fee').textContent = order.giftWrap
+        ? (order.giftFee > 0 ? formatMoney(order.giftFee) : 'مجاني')
+        : '0 ج.م';
+      document.getElementById('res-total').textContent = formatMoney(order.total);
+    }
+
+    async function searchOrder(query) {
+      const q = String(query || '').trim();
+      const all = await fetchAllOrders();
+      renderRecentDeviceOrders(all);
+
+      const multiWrap = document.getElementById('multi-orders-wrap');
+      multiWrap.classList.add('hidden');
+
+      if (!q) {
+        document.getElementById('track-result').classList.add('hidden');
+        document.getElementById('track-empty-title').textContent = 'أدخل رقم الطلب أو الهاتف للمتابعة';
+        document.getElementById('track-empty-desc').textContent = 'يمكنك البحث برقم الطلب مثل ORD-1001 أو رقم الهاتف المسجل عند إتمام الشراء.';
+        document.getElementById('track-empty').classList.remove('hidden');
+        return;
+      }
+
+      const normQ = q.toLowerCase().replace(/\s+/g, '');
+      const matches = all.filter((o) =>
+        String(o.id).toLowerCase() === normQ ||
+        String(o.customerPhone).replace(/\s+/g, '').includes(normQ)
+      );
+
+      if (matches.length === 0) {
+        document.getElementById('track-result').classList.add('hidden');
+        document.getElementById('track-empty-title').textContent = `لم يتم العثور على طلب مطابق للبحث «${q}»`;
+        document.getElementById('track-empty-desc').textContent = 'تأكد من رقم الطلب أو رقم الهاتف، أو تصفح المتجر لإجراء طلب جديد.';
+        document.getElementById('track-empty').classList.remove('hidden');
+        return;
+      }
+
+      if (matches.length > 1) {
+        multiWrap.classList.remove('hidden');
+        document.getElementById('multi-orders-list').innerHTML = matches.map((m) => `
+          <button type="button" data-pick-order="${m.id}" class="px-3 py-2 text-xs font-mono font-bold bg-slate-100 hover:bg-sky-50 border border-slate-200 rounded-lg">
+            ${m.id} · ${formatMoney(m.total)} · ${m.status}
+          </button>
+        `).join('');
+      }
+
+      renderOrderResult(matches[0]);
+    }
+
+    document.getElementById('track-search-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = document.getElementById('track-input').value;
+      searchOrder(val);
+    });
+
+    document.getElementById('recent-orders-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-quick-order]');
+      if (!btn) return;
+      document.getElementById('track-input').value = btn.dataset.quickOrder;
+      searchOrder(btn.dataset.quickOrder);
+    });
+
+    document.getElementById('multi-orders-list').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-pick-order]');
+      if (!btn) return;
+      const all = await fetchAllOrders();
+      const found = all.find((o) => o.id === btn.dataset.pickOrder);
+      if (found) renderOrderResult(found);
+    });
+
+    document.getElementById('refresh-status-btn').addEventListener('click', async () => {
+      if (!currentOrder) return;
+      await searchOrder(currentOrder.id);
+      const btn = document.getElementById('refresh-status-btn');
+      btn.textContent = 'تم التحديث ✓';
+      setTimeout(() => { btn.textContent = 'تحديث الحالة'; }, 1200);
+    });
+
+    document.getElementById('print-receipt-btn').addEventListener('click', () => {
+      window.print();
+    });
+
+    // Initial load: check URL param ?order= or last order in localStorage
+    (async function init() {
+      const params = new URLSearchParams(window.location.search);
+      const orderParam = params.get('order');
+      const isNew = params.get('new') === '1';
+      let lastId = '';
+      try { lastId = localStorage.getItem(LAST_ORDER_KEY) || ''; } catch { /* ignore */ }
+
+      const all = await fetchAllOrders();
+      renderRecentDeviceOrders(all);
+
+      const targetId = orderParam || lastId || (all[0] ? all[0].id : '');
+      if (isNew && orderParam) {
+        const banner = document.getElementById('just-ordered-banner');
+        document.getElementById('just-ordered-text').textContent =
+          `تم تسجيل طلبك رقم ${orderParam} وإرساله مباشرةً إلى المصنع. يمكنك متابعة حالته من هنا في أي وقت.`;
+        banner.classList.remove('hidden');
+      }
+
+      if (targetId) {
+        document.getElementById('track-input').value = targetId;
+        await searchOrder(targetId);
+      } else {
+        await searchOrder('');
+      }
+    })();
+  </script>
+  <script src="cart-store.js"></script>
+</body>
+</html>
