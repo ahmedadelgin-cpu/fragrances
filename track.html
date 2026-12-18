@@ -196,7 +196,6 @@
           <div class="space-y-1">
             <p class="font-bold text-slate-500">المواصفات المطلوبة</p>
             <p id="res-bottle" class="text-sm font-bold text-slate-900">—</p>
-            <p id="res-concentration" class="text-slate-700">—</p>
             <p id="res-gift" class="text-slate-600">—</p>
           </div>
         </div>
@@ -290,7 +289,7 @@
         <!-- 3. Order Specs & Address / Notes -->
         <div class="space-y-3">
           <h3 class="text-sm font-bold text-slate-900 border-b border-slate-200 pb-2">3. تعديل المواصفات والعنوان والملاحظات</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label for="cust-edit-purchase-type" class="block text-xs font-bold text-slate-700 mb-1">نوع عملية الشراء</label>
               <select id="cust-edit-purchase-type" class="w-full h-10 px-3 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
@@ -306,14 +305,6 @@
                 <option value="100 مل (قياسي)">100 مل (قياسي)</option>
                 <option value="50 مل (تراڤل)">50 مل (تراڤل)</option>
                 <option value="200 مل (حجم عائلي)">200 مل (حجم عائلي)</option>
-              </select>
-            </div>
-            <div>
-              <label for="cust-edit-concentration" class="block text-xs font-bold text-slate-700 mb-1">تركيز العطر</label>
-              <select id="cust-edit-concentration" class="w-full h-10 px-3 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
-                <option value="تركيز قياسي 20% (Eau de Parfum)">تركيز قياسي 20%</option>
-                <option value="تركيز عالي 30% (Extrait)">تركيز عالي 30%</option>
-                <option value="زيت عطري نقي 100%">زيت عطري نقي 100%</option>
               </select>
             </div>
           </div>
@@ -505,7 +496,6 @@
       document.getElementById('res-payment').textContent = `الدفع: ${order.paymentMethod}`;
       document.getElementById('res-source').textContent = `المصدر: ${order.sourcePage || 'المتجر'}`;
       document.getElementById('res-bottle').textContent = `الحجم: ${order.bottleSize || '100 مل'}`;
-      document.getElementById('res-concentration').textContent = `التركيز: ${order.concentration || '20%'}`;
       document.getElementById('res-gift').textContent = order.giftWrap ? 'التغليف: تغليف هدايا فاخر' : 'التغليف: قياسي';
 
       const cNotesBox = document.getElementById('res-cust-notes-box');
@@ -730,7 +720,6 @@
 
       setSelectValueSafely(document.getElementById('cust-edit-purchase-type'), currentOrder.purchaseType);
       setSelectValueSafely(document.getElementById('cust-edit-bottle-size'), currentOrder.bottleSize);
-      setSelectValueSafely(document.getElementById('cust-edit-concentration'), currentOrder.concentration);
 
       document.getElementById('cust-edit-gift-wrap').checked =
         Boolean(currentOrder.giftWrap) || currentOrder.purchaseType === 'طلب هدية وتغليف فاخر';
@@ -885,7 +874,7 @@
       const payload = {
         purchaseType: document.getElementById('cust-edit-purchase-type').value,
         bottleSize: document.getElementById('cust-edit-bottle-size').value,
-        concentration: document.getElementById('cust-edit-concentration').value,
+        concentration: currentOrder.concentration || 'تركيز قياسي 20% (Eau de Parfum)',
         giftWrap: document.getElementById('cust-edit-gift-wrap').checked,
         customerAddress: document.getElementById('cust-edit-address').value.trim(),
         notes: document.getElementById('cust-edit-notes').value.trim(),
@@ -966,6 +955,6 @@
       }
     })();
   </script>
-  <script src="cart-store.js?v=2"></script>
+  <script src="cart-store.js?v=3"></script>
 </body>
 </html>

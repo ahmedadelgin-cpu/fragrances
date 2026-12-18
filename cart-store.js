@@ -324,23 +324,13 @@
                 </div>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label for="ls-bottle-size" class="block text-xs font-bold text-slate-700 mb-1">حجم العبوة للتعبئة</label>
-                  <select id="ls-bottle-size" class="w-full h-10 px-3 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
-                    <option value="100 مل (قياسي)">100 مل (قياسي)</option>
-                    <option value="50 مل (تراڤل)">50 مل (تراڤل)</option>
-                    <option value="200 مل (حجم عائلي)">200 مل (حجم عائلي)</option>
-                  </select>
-                </div>
-                <div>
-                  <label for="ls-concentration" class="block text-xs font-bold text-slate-700 mb-1">تركيز العطر بالمصنع</label>
-                  <select id="ls-concentration" class="w-full h-10 px-3 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
-                    <option value="تركيز قياسي 20% (Eau de Parfum)">تركيز قياسي 20%</option>
-                    <option value="تركيز عالي 30% (Extrait)">تركيز عالي 30%</option>
-                    <option value="زيت عطري نقي 100%">زيت عطري نقي 100%</option>
-                  </select>
-                </div>
+              <div>
+                <label for="ls-bottle-size" class="block text-xs font-bold text-slate-700 mb-1">حجم العبوة للتعبئة</label>
+                <select id="ls-bottle-size" class="w-full h-10 px-3 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+                  <option value="100 مل (قياسي)">100 مل (قياسي)</option>
+                  <option value="50 مل (تراڤل)">50 مل (تراڤل)</option>
+                  <option value="200 مل (حجم عائلي)">200 مل (حجم عائلي)</option>
+                </select>
               </div>
 
               <div>
@@ -428,7 +418,6 @@
       const customerAddress = document.getElementById('ls-customer-address').value.trim() || 'غير محدد';
       const paymentMethod = document.getElementById('ls-payment-method').value;
       const bottleSize = document.getElementById('ls-bottle-size').value;
-      const concentration = document.getElementById('ls-concentration').value;
       const notes = document.getElementById('ls-order-notes').value.trim();
 
       if (!customerName || !customerPhone) {
@@ -449,7 +438,6 @@
         purchaseType,
         paymentMethod,
         bottleSize,
-        concentration,
         giftWrap: giftChecked,
         notes,
         items: cart,
