@@ -327,9 +327,9 @@
               <div>
                 <label for="ls-bottle-size" class="block text-xs font-bold text-slate-700 mb-1">حجم العبوة للتعبئة</label>
                 <select id="ls-bottle-size" class="w-full h-10 px-3 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
-                  <option value="100 مل (قياسي)">100 مل (قياسي)</option>
-                  <option value="50 مل (تراڤل)">50 مل (تراڤل)</option>
-                  <option value="200 مل (حجم عائلي)">200 مل (حجم عائلي)</option>
+                  <option value="30 مل">30 مل</option>
+                  <option value="50 مل">50 مل</option>
+                  <option value="100 مل" selected>100 مل</option>
                 </select>
               </div>
 
