@@ -143,39 +143,19 @@
   <!-- Products Section -->
   <main id="products" class="max-w-7xl mx-auto px-6 py-20">
     <div id="kids-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+    <script src="catalog-data.js?v=3"></script>
     <script>
       (function () {
-        const items = [
-          { n: 'عطر فواكه مشكل', i: 'photo/عطر فواكه.jfif', p: 295, d: 'مزيج فواكه طبيعية لطيفة وآمنة للأطفال' },
-          { n: 'عطر خوح الربيع', i: 'photo/عطر خوح.jfif', p: 295, d: 'نسمة خوخ ناعمة تمنح انتعاشاً هادئاً' },
-          { n: 'عطر تفاح منعش', i: 'photo/عطر تفاح.jfif', p: 295, d: 'عبير التفاح الطازج بنعومة قطنية' },
-          { n: 'عطر موز مرح', i: 'photo/عطر موز.jfif', p: 295, d: 'نفحات الموز الحلو بلمسة فانيليا خفيفة' },
-          { n: 'فرولة اللوتس', i: 'photo/فرورة.jfif', p: 295, d: 'فراولة ربيعية وزهور بيضاء ناعمة' },
-          { n: 'عطر انانس صيفي', i: 'photo/عطر انانس.jfif', p: 295, d: 'أناناس استوائي خفيف ومناسب للصغار' },
-          { n: 'تفاح أخضر بيبي', i: 'photo/عطر تفاح.jfif', p: 280, d: 'رشة نظافة خفيفة بعد الاستحمام' },
-          { n: 'خوخ القطن الأبيض', i: 'photo/عطر خوح.jfif', p: 285, d: 'رائحة البودرة مع خوخ أبيض ناعم' },
-          { n: 'موز وفانيليا كيدز', i: 'photo/عطر موز.jfif', p: 290, d: 'دفء الفانيليا مع فاكهة الموز الهادئة' },
-          { n: 'فراولة السكر الناعمة', i: 'photo/فرورة.jfif', p: 310, d: 'حلاوة الفراولة اللطيفة لبشرة الصغار' },
-          { n: 'فواكه الحديقة السعيدة', i: 'photo/عطر فواكه.jfif', p: 300, d: 'كوكتيل فواكه طبيعية خالي من الحدة' },
-          { n: 'أناناس وشمس الصغار', i: 'photo/عطر انانس.jfif', p: 295, d: 'انتعاش صباحي لطيف للمدرسة والنزهات' },
-          { n: 'بودرة الأناناس الناعمة', i: 'photo/عطر انانس.jfif', p: 275, d: 'نعومة مسك أطفال مع لمسة فاكهية' },
-          { n: 'فواكه وقطن نقي', i: 'photo/عطر فواكه.jfif', p: 280, d: 'إحساس الانتعاش والنظافة طوال اليوم' },
-          { n: 'فراولة وحليب البودرة', i: 'photo/فرورة.jfif', p: 305, d: 'توليفة حليب دافئة مع الفراولة الحلوة' },
-          { n: 'خوخ الصباح اللطيف', i: 'photo/عطر خوح.jfif', p: 285, d: 'خفيف وهادئ على الملابس والجلد' },
-          { n: 'تفاح وزهر القطن', i: 'photo/عطر تفاح.jfif', p: 290, d: 'تفاح حلو ممزوج بعبير القطن الطبيعي' },
-          { n: 'موز الكراميل الخفيف', i: 'photo/عطر موز.jfif', p: 295, d: 'لمسة حلوى محببة للأطفال في الأعياد' },
-          { n: 'توت وفراولة كيدز', i: 'photo/فرورة.jfif', p: 315, d: 'إشراقة توتية ناعمة بثبات لطيف' },
-          { n: 'سلة الفواكه الذهبية', i: 'photo/عطر فواكه.jfif', p: 320, d: 'توليفة فاخرة تجمع أنعم نسمات الفواكه' }
-        ];
+        const items = (window.LUXURY_CATALOG || []).filter((x) => x.category === 'عطور الأطفال');
         document.getElementById('kids-products-grid').innerHTML = items.map((k) => `
           <div class="bg-white rounded-3xl p-5 border border-sky-100 shadow-md hover:shadow-xl transition-all flex flex-col justify-between">
             <div class="bg-sky-50 rounded-2xl p-3 mb-4 text-center">
-              <img src="${k.i}" alt="${k.n}" loading="lazy" class="w-40 h-40 object-cover mx-auto rounded-xl border-2 border-white shadow">
-              <h3 class="text-lg font-bold mt-4 text-slate-800">${k.n}</h3>
-              <p class="text-xs text-slate-500 mt-1">${k.d}</p>
+              <img src="${k.image}" alt="${k.name}" loading="lazy" class="w-40 h-40 object-cover mx-auto rounded-xl border-2 border-white shadow">
+              <h3 class="text-lg font-bold mt-4 text-slate-800">${k.name}</h3>
+              <p class="text-xs text-slate-500 mt-1">${k.desc}</p>
             </div>
             <div class="flex items-center justify-between border-t pt-4">
-              <span class="text-lg font-black text-sky-700">${k.p} ج.م</span>
+              <span class="text-lg font-black text-sky-700">${k.price} ج.م</span>
               <button type="button" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-5 py-2 rounded-xl text-xs transition-colors">أضف للسلة</button>
             </div>
           </div>

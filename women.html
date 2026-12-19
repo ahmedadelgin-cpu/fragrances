@@ -92,41 +92,21 @@
 
     <!-- Grid بنفس شكل الـ Card في الرئيسية -->
     <div id="women-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+    <script src="catalog-data.js?v=3"></script>
     <script>
       (function () {
-        const items = [
-          { n: 'Good Girl - Symphony', i: 'photo/Good Girl.jfif', p: 550, d: 'مزيج الياسمين والفانيليا والكاكاو الفاخر' },
-          { n: 'Si Rose', i: 'photo/Si.jfif', p: 550, d: 'عراقة الزهور الدمشقية مع لمسة كلاسيكية' },
-          { n: 'Coco Mademoiselle', i: 'photo/Coco Mademoiselle.jfif', p: 550, d: 'انتعاش البرتقال والورد التركي والباتشولي' },
-          { n: 'جود جيرل كلاسيك', i: 'photo/جود جيرل.jfif', p: 550, d: 'أنوثة جريئة بنفحات التونكا واللوز' },
-          { n: 'عطر اولمبيا', i: 'photo/عطر اولمبيا.jfif', p: 550, d: 'فانيليا مالحة مع ياسمين الماء الدافئ' },
-          { n: 'فيكتورة سكرت', i: 'photo/فيكتورة سكرت.jfif', p: 550, d: 'نسمات فاكهية ناعمة ولمسة مسك حريري' },
-          { n: 'عطر بربري هير', i: 'photo/عطر بربري هير.jfif', p: 550, d: 'توت أحمر وعنبر ناعم بروح عصرية' },
-          { n: 'Libre YSL', i: 'photo/Libre.jfif', p: 550, d: 'لافندر فرنسي مع زهر البرتقال المغربي' },
-          { n: 'La Vie Est Belle', i: 'photo/La Vie Est Belle.jfif', p: 550, d: 'سوسن وباتشولي وسكر الفانيليا الدافئ' },
-          { n: 'مضاوي جولد النسائي', i: 'photo/مضاوي.jfif', p: 560, d: 'عبير عربي فاخر بزهر المشمش والمسك' },
-          { n: 'سيمفوني بلوسوم', i: 'photo/سيمفوني.jfif', p: 540, d: 'أزهار ربيعية متناغمة بثبات هادئ' },
-          { n: 'ايربابورا سويت', i: 'photo/ايربابورا.jfif', p: 580, d: 'فواكه استوائية مع مسك أبيض فواح' },
-          { n: 'بارادايس فلورال', i: 'photo/بارادايس جاردن.jfif', p: 550, d: 'باقة حدائق استوائية بنفحات خضراء ناعمة' },
-          { n: 'اون ذا بيتش سمر', i: 'photo/اون ذا بيتش.jfif', p: 520, d: 'نسمات صيفية خفيفة مناسبة للنهار' },
-          { n: 'باسيفك شيل روز', i: 'photo/باسيفك شيل.jfif', p: 530, d: 'نعناع ونعومة حمضيات بلمسة أنثوية' },
-          { n: 'Coco Mademoiselle إنتنس', i: 'photo/Coco Mademoiselle.jfif', p: 620, d: 'تركيز أعمق من الباتشولي والفانيليا' },
-          { n: 'Libre إنتنس', i: 'photo/Libre.jfif', p: 600, d: 'أوركيد وزهر برتقال بجاذبية مسائية' },
-          { n: 'Si باسيوني', i: 'photo/Si.jfif', p: 590, d: 'كمثرى وكشمش أسود مع ورد حريري' },
-          { n: 'La Vie Est Belle سوليه', i: 'photo/La Vie Est Belle.jfif', p: 570, d: 'لمسة جوز الهند وزهور بيضاء مشرقة' },
-          { n: 'فيكتورة سكرت بامبشل', i: 'photo/فيكتورة سكرت.jfif', p: 510, d: 'باشن فروت وفاوانيا بإشراقة أنثوية' }
-        ];
+        const items = (window.LUXURY_CATALOG || []).filter((x) => x.category === 'عطور النساء');
         document.getElementById('women-products-grid').innerHTML = items.map((w) => `
           <div class="bg-white rounded-3xl p-5 border border-rose-100 shadow-md hover:shadow-xl transition-all flex flex-col justify-between">
             <div>
               <div class="bg-rose-50 rounded-2xl p-3 mb-4 text-center">
-                <img src="${w.i}" alt="${w.n}" loading="lazy" class="w-40 h-40 object-cover mx-auto rounded-xl border-2 border-white shadow">
+                <img src="${w.image}" alt="${w.name}" loading="lazy" class="w-40 h-40 object-cover mx-auto rounded-xl border-2 border-white shadow">
               </div>
-              <h3 class="text-lg font-bold text-slate-800 mb-1 text-right">${w.n}</h3>
-              <p class="text-xs text-slate-500 text-right leading-relaxed">${w.d}</p>
+              <h3 class="text-lg font-bold text-slate-800 mb-1 text-right">${w.name}</h3>
+              <p class="text-xs text-slate-500 text-right leading-relaxed">${w.desc}</p>
             </div>
             <div class="flex items-center justify-between mt-5 border-t pt-4">
-              <span class="text-lg font-black text-rose-600">${w.p} ج.م</span>
+              <span class="text-lg font-black text-rose-600">${w.price} ج.م</span>
               <button type="button" class="bg-rose-500 hover:bg-rose-600 text-white font-bold px-5 py-2 rounded-xl text-xs transition-colors">أضف للسلة</button>
             </div>
           </div>
