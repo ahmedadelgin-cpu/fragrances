@@ -482,7 +482,7 @@
     ensurePhonePickerAttached();
     if (!lsPhonePicker) {
       const s = document.createElement('script');
-      s.src = 'countries-data.js?v=2';
+      s.src = 'countries-data.js?v=3';
       s.onload = ensurePhonePickerAttached;
       document.head.appendChild(s);
     }

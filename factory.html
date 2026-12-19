@@ -578,7 +578,7 @@
     </div>
   </div>
 
-  <script src="countries-data.js?v=2"></script>
+  <script src="countries-data.js?v=3"></script>
   <script>
     // Token stored strictly in JS memory (never localStorage or sessionStorage)
     let factoryToken = null;
@@ -942,7 +942,7 @@
             </td>
             <td class="py-4 px-4 align-top">
               <p class="font-bold text-slate-900 text-sm whitespace-nowrap">${escapeHtml(o.customerName)}</p>
-              <p class="font-mono text-xs text-slate-600 tabular-nums" dir="ltr">${escapeHtml(o.customerPhone)}</p>
+              <p class="font-mono text-xs text-slate-600 tabular-nums" dir="ltr">${typeof window.formatLuxuryPhoneWithFlagHtml === 'function' ? window.formatLuxuryPhoneWithFlagHtml(o.customerPhone) : escapeHtml(o.customerPhone)}</p>
               <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(o.customerAddress || '')}</p>
             </td>
             <td class="py-4 px-4 align-top whitespace-nowrap">
@@ -1123,7 +1123,9 @@
       document.getElementById('wo-source').textContent = `تم الشراء من: ${o.sourcePage || 'المتجر'}`;
       document.getElementById('wo-date').textContent = formatDate(o.createdAt);
       document.getElementById('wo-cust-name').textContent = o.customerName;
-      document.getElementById('wo-cust-phone').textContent = o.customerPhone;
+      document.getElementById('wo-cust-phone').innerHTML = typeof window.formatLuxuryPhoneWithFlagHtml === 'function'
+        ? window.formatLuxuryPhoneWithFlagHtml(o.customerPhone)
+        : escapeHtml(o.customerPhone);
       document.getElementById('wo-cust-addr').textContent = o.customerAddress || 'غير محدد';
       document.getElementById('wo-purchase-type').textContent = o.purchaseType;
       document.getElementById('wo-payment').textContent = `الدفع: ${o.paymentMethod}`;

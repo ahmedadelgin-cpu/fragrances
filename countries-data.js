@@ -218,14 +218,23 @@
   }
 
   function flagImgUrl(iso) {
+    return `/flags/${String(iso || 'eg').toLowerCase()}.svg`;
+  }
+
+  function flagCdnFallbackUrl(iso) {
     return `https://flagcdn.com/w40/${String(iso || 'eg').toLowerCase()}.png`;
   }
 
-  function renderFlagHtml(country, sizeClass) {
-    const cls = sizeClass || 'w-5 h-3.5';
-    const iso = String(country.iso || 'EG').toLowerCase();
-    const emoji = country.flag || isoToEmoji(country.iso);
-    return `<span class="inline-flex items-center justify-center shrink-0 relative ${cls}"><img src="${flagImgUrl(iso)}" alt="${country.iso}" loading="lazy" class="${cls} object-cover rounded-[2px] border border-slate-200" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.classList.remove('hidden');"><span class="hidden text-sm leading-none">${emoji}</span></span>`;
+  function renderFlagHtml(country, sizeKey) {
+    const c = country || { iso: 'EG', ar: 'مصر' };
+    const isoUpper = String(c.iso || 'EG').toUpperCase();
+    const isoLower = isoUpper.toLowerCase();
+    const emoji = c.flag || isoToEmoji(isoUpper);
+    const dims = sizeKey === 'sm'
+      ? { w: 18, h: 13, cls: 'w-[18px] h-[13px]' }
+      : { w: 22, h: 16, cls: 'w-[22px] h-[16px]' };
+    const alt = escapeAttr(c.ar || isoUpper);
+    return `<span class="inline-flex items-center justify-center shrink-0 flex-none ${dims.cls} overflow-hidden rounded-[2px] border border-slate-300 bg-slate-100"><img src="${flagImgUrl(isoLower)}" data-fallback="${flagCdnFallbackUrl(isoLower)}" alt="${alt}" width="${dims.w}" height="${dims.h}" decoding="async" class="w-full h-full object-cover block" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=this.dataset.fallback;}else{this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.classList.remove('hidden');}"><span class="hidden text-[9px] font-bold leading-none text-slate-700" title="${alt}">${isoUpper || emoji}</span></span>`;
   }
 
   const COUNTRIES = RAW_COUNTRIES.map((row) => ({
@@ -237,7 +246,8 @@
     max: row[5],
     example: row[6],
     arab: row[7],
-    flag: isoToEmoji(row[0])
+    flag: isoToEmoji(row[0]),
+    flagUrl: flagImgUrl(row[0])
   }));
 
   const BY_ISO = Object.create(null);
@@ -485,7 +495,7 @@
     const buildRows = (list) => list.map((c) => `
       <button type="button" data-country-iso="${c.iso}" class="w-full flex items-center justify-between gap-2 px-3 py-2 text-right text-xs hover:bg-sky-50 focus:bg-sky-50 focus:outline-none transition-colors border-b border-slate-100 last:border-b-0">
         <span class="flex items-center gap-2 min-w-0">
-          ${renderFlagHtml(c, 'w-5 h-3.5')}
+          ${renderFlagHtml(c, 'md')}
           <span class="font-bold text-slate-900 truncate">${escapeAttr(c.ar)}</span>
           <span class="text-[11px] text-slate-400 truncate hidden sm:inline">${escapeAttr(c.en)}</span>
         </span>
@@ -540,7 +550,6 @@
     dropdown.dir = 'rtl';
     dropdown.setAttribute('role', 'listbox');
     dropdown.className = 'hidden absolute left-0 right-0 min-w-[280px] sm:min-w-[320px] max-w-[calc(100vw-2rem)] top-[calc(100%+4px)] z-[100] bg-white border border-slate-300 rounded-xl shadow-2xl overflow-hidden';
-    dropdown.innerHTML = createCountryDropdownMarkup();
 
     const statusBar = document.createElement('div');
     statusBar.dir = 'rtl';
@@ -560,7 +569,7 @@
     input.setAttribute('dir', 'ltr');
 
     function updateStatusBar() {
-      const flagHtml = renderFlagHtml(selectedCountry, 'w-4 h-3');
+      const flagHtml = renderFlagHtml(selectedCountry, 'sm');
       if (wasAutoDetected) {
         statusBar.innerHTML = `
           <span class="inline-flex items-center gap-1.5 font-bold text-sky-800">
@@ -583,7 +592,7 @@
 
     function updateTriggerUI() {
       triggerBtn.innerHTML = `
-        ${renderFlagHtml(selectedCountry, 'w-5 h-3.5')}
+        ${renderFlagHtml(selectedCountry, 'md')}
         <span class="font-mono text-xs font-bold text-slate-900">+${selectedCountry.dial}</span>
         <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
       `;
@@ -672,13 +681,15 @@
       triggerBtn.setAttribute('aria-expanded', 'false');
     }
 
-    const searchInput = dropdown.querySelector('[data-country-search]');
-    const countryButtons = [...dropdown.querySelectorAll('[data-country-iso]')];
-    const emptyMsg = dropdown.querySelector('[data-country-empty]');
-    const arabLabel = dropdown.querySelector('[data-group-label="arab"]');
-    const worldLabel = dropdown.querySelector('[data-group-label="world"]');
+    let dropdownBuilt = false;
+    let searchInput = null;
+    let countryButtons = [];
+    let emptyMsg = null;
+    let arabLabel = null;
+    let worldLabel = null;
 
     function filterCountries() {
+      if (!searchInput) return;
       const q = toAsciiDigits(searchInput.value).trim().toLowerCase().replace(/^\+/, '');
       let arabVisible = 0;
       let worldVisible = 0;
@@ -701,6 +712,25 @@
       if (emptyMsg) emptyMsg.classList.toggle('hidden', arabVisible + worldVisible > 0);
     }
 
+    function ensureDropdownBuilt() {
+      if (dropdownBuilt) return;
+      dropdownBuilt = true;
+      dropdown.innerHTML = createCountryDropdownMarkup();
+      searchInput = dropdown.querySelector('[data-country-search]');
+      countryButtons = [...dropdown.querySelectorAll('[data-country-iso]')];
+      emptyMsg = dropdown.querySelector('[data-country-empty]');
+      arabLabel = dropdown.querySelector('[data-group-label="arab"]');
+      worldLabel = dropdown.querySelector('[data-group-label="world"]');
+
+      searchInput.addEventListener('input', filterCountries);
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeDropdown();
+          triggerBtn.focus();
+        }
+      });
+    }
+
     triggerBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -708,23 +738,18 @@
       document.querySelectorAll('[role="listbox"][data-ls-country-dd]').forEach((el) => {
         if (el !== dropdown) el.classList.add('hidden');
       });
+      if (willOpen) {
+        ensureDropdownBuilt();
+      }
       dropdown.classList.toggle('hidden', !willOpen);
       triggerBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-      if (willOpen) {
+      if (willOpen && searchInput) {
         searchInput.value = '';
         filterCountries();
         setTimeout(() => searchInput.focus(), 20);
       }
     });
     dropdown.setAttribute('data-ls-country-dd', '1');
-
-    searchInput.addEventListener('input', filterCountries);
-    searchInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        closeDropdown();
-        triggerBtn.focus();
-      }
-    });
 
     dropdown.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-country-iso]');
@@ -799,10 +824,21 @@
     return api;
   }
 
+  function formatPhoneWithFlagHtml(rawPhone) {
+    const text = String(rawPhone || '').trim();
+    if (!text) return '';
+    if (text === 'محمي للخصوصية') return escapeAttr(text);
+    const detected = detectCountryFromPhone(text);
+    const c = detected && detected.country ? detected.country : BY_ISO.EG;
+    return `<span class="inline-flex items-center gap-1.5" dir="ltr">${renderFlagHtml(c, 'sm')}<span class="font-mono tabular-nums">${escapeAttr(text)}</span></span>`;
+  }
+
   window.LUXURY_COUNTRIES = COUNTRIES;
   window.getLuxuryCountryByIso = getCountryByIso;
   window.detectLuxuryCountryFromPhone = detectCountryFromPhone;
   window.matchLuxuryCountryWhileTyping = matchCountryWhileTyping;
   window.validateLuxuryCountryPhone = validateCountryPhone;
+  window.renderLuxuryFlagHtml = renderFlagHtml;
+  window.formatLuxuryPhoneWithFlagHtml = formatPhoneWithFlagHtml;
   window.attachCountryPhonePicker = attachCountryPhonePicker;
 })();

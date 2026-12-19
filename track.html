@@ -380,7 +380,7 @@
     </div>
   </footer>
 
-  <script src="countries-data.js?v=2"></script>
+  <script src="countries-data.js?v=3"></script>
   <script src="catalog-data.js?v=2"></script>
   <script>
     const STAGES = [
@@ -490,7 +490,9 @@
       }
 
       document.getElementById('res-cust-name').textContent = order.customerName;
-      document.getElementById('res-cust-phone').textContent = order.customerPhone;
+      document.getElementById('res-cust-phone').innerHTML = typeof window.formatLuxuryPhoneWithFlagHtml === 'function'
+        ? window.formatLuxuryPhoneWithFlagHtml(order.customerPhone)
+        : escapeHtml(order.customerPhone);
       document.getElementById('res-cust-addr').textContent = order.customerAddress || 'غير محدد';
       document.getElementById('res-purchase-type').textContent = order.purchaseType;
       document.getElementById('res-payment').textContent = `الدفع: ${order.paymentMethod}`;
