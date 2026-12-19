@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg-women34" cx="50%" cy="38%" r="72%">
+      <stop offset="0%" stop-color="#f2f7f5"/>
+      <stop offset="100%" stop-color="#d7e8e2"/>
+    </radialGradient>
+    <linearGradient id="lq-women34" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6da895"/>
+      <stop offset="100%" stop-color="#346b59"/>
+    </linearGradient>
+    <linearGradient id="gl-women34" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/>
+      <stop offset="18%" stop-color="#cbe3db" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="84%" stop-color="#cbe3db" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.65"/>
+    </linearGradient>
+    <linearGradient id="cp-women34" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e8d3a8"/>
+      <stop offset="50%" stop-color="#c5a162"/>
+      <stop offset="100%" stop-color="#e8d3a8"/>
+    </linearGradient>
+    <clipPath id="cl-women34"><path d="M170,152 Q124,166 124,218 L124,330 Q124,348 142,348 L258,348 Q276,348 276,330 L276,218 Q276,166 230,152 Z"/></clipPath>
+    <filter id="sh-women34" x="-20%" y="-10%" width="140%" height="135%">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#0f172a" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-women34)"/>
+  <circle cx="82" cy="112" r="46" fill="#34d399" opacity="0.07"/>
+       <circle cx="322" cy="300" r="54" fill="#6da895" opacity="0.08"/>
+  <ellipse cx="200" cy="368" rx="92" ry="12" fill="#0f172a" opacity="0.13"/>
+  <g filter="url(#sh-women34)">
+    <rect x="176" y="122" width="48" height="22" rx="4" fill="#34d399" opacity="0.92"/>
+    <rect x="176" y="136" width="48" height="6" rx="2" fill="rgba(255,255,255,0.45)"/>
+    <rect x="166" y="62" width="68" height="62" rx="6" fill="url(#cp-women34)" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>
+    <path d="M168,142 Q112,158 112,216 L112,334 Q112,360 138,360 L262,360 Q288,360 288,334 L288,216 Q288,158 232,142 Z" fill="url(#gl-women34)" stroke="rgba(255,255,255,0.7)" stroke-width="2"/>
+    <g clip-path="url(#cl-women34)">
+      <rect x="118" y="186" width="164" height="168" fill="url(#lq-women34)" opacity="0.9"/>
+      <rect x="112" y="160" width="28" height="200" fill="#ffffff" opacity="0.16" transform="skewX(-4)"/>
+      <rect x="266" y="150" width="14" height="210" fill="#ffffff" opacity="0.13"/>
+    </g>
+    <path d="M170,152 Q124,166 124,218 L124,330 Q124,348 142,348 L258,348 Q276,348 276,330 L276,218 Q276,166 230,152 Z" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="1.5"/>
+    <rect x="142" y="206" width="116" height="118" rx="10" fill="#fcfffe" stroke="#34d399" stroke-width="1.4"/>
+    <text x="200" y="228" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="8.2" font-weight="700" letter-spacing="1.6" fill="#34d399">LUXURY SCENT</text>
+    <text x="200" y="242" text-anchor="middle" font-family="Cairo, Tajawal, Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#1d4035">كلوي أو دو</text><text x="200" y="260" text-anchor="middle" font-family="Cairo, Tajawal, Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#1d4035">بارفام</text>
+    <line x1="168" y1="286" x2="232" y2="286" stroke="#34d399" stroke-width="0.9" opacity="0.65"/>
+    <text x="200" y="300" text-anchor="middle" font-family="Cairo, Tajawal, Segoe UI, Arial, sans-serif" font-size="9.2" font-weight="600" fill="#4c7c6d">Chloe</text>
+    <text x="200" y="312" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="6.4" font-weight="600" letter-spacing="0.9" fill="#4c7c6d" opacity="0.78">EAU DE PARFUM • 100 ML</text>
+  </g>
+  <rect x="16" y="16" width="368" height="368" rx="18" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.5"/>
+</svg>

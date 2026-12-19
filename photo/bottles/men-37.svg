@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg-men36" cx="50%" cy="38%" r="72%">
+      <stop offset="0%" stop-color="#f3f4ef"/>
+      <stop offset="100%" stop-color="#dfe2d3"/>
+    </radialGradient>
+    <linearGradient id="lq-men36" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4a5534"/>
+      <stop offset="100%" stop-color="#232917"/>
+    </linearGradient>
+    <linearGradient id="gl-men36" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/>
+      <stop offset="18%" stop-color="#ced6bc" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="84%" stop-color="#ced6bc" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.65"/>
+    </linearGradient>
+    <linearGradient id="cp-men36" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4b5539"/>
+      <stop offset="50%" stop-color="#272b1e"/>
+      <stop offset="100%" stop-color="#4b5539"/>
+    </linearGradient>
+    <clipPath id="cl-men36"><rect x="126" y="154" width="148" height="194" rx="9"/></clipPath>
+    <filter id="sh-men36" x="-20%" y="-10%" width="140%" height="135%">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#0f172a" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-men36)"/>
+  <circle cx="82" cy="112" r="46" fill="#c2b280" opacity="0.07"/>
+       <circle cx="322" cy="300" r="54" fill="#4a5534" opacity="0.08"/>
+  <ellipse cx="200" cy="368" rx="92" ry="12" fill="#0f172a" opacity="0.13"/>
+  <g filter="url(#sh-men36)">
+    <rect x="176" y="126" width="48" height="22" rx="4" fill="#c2b280" opacity="0.92"/>
+    <rect x="176" y="140" width="48" height="6" rx="2" fill="rgba(255,255,255,0.45)"/>
+    <rect x="166" y="66" width="68" height="62" rx="6" fill="url(#cp-men36)" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>
+    <rect x="116" y="142" width="168" height="218" rx="14" fill="url(#gl-men36)" stroke="rgba(255,255,255,0.65)" stroke-width="2"/>
+    <g clip-path="url(#cl-men36)">
+      <rect x="126" y="182" width="148" height="166" fill="url(#lq-men36)" opacity="0.92"/>
+      <rect x="112" y="160" width="28" height="200" fill="#ffffff" opacity="0.16" transform="skewX(-4)"/>
+      <rect x="266" y="150" width="14" height="210" fill="#ffffff" opacity="0.13"/>
+    </g>
+    <rect x="128" y="156" width="144" height="190" rx="8" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+    <rect x="142" y="200" width="116" height="116" rx="5" fill="#fbfcf7" stroke="#c2b280" stroke-width="1.4"/>
+    <text x="200" y="220" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="8.2" font-weight="700" letter-spacing="1.6" fill="#c2b280">LUXURY SCENT</text>
+    <text x="200" y="244" text-anchor="middle" font-family="Cairo, Tajawal, Segoe UI, Arial, sans-serif" font-size="15" font-weight="800" fill="#232917">ذا وان فور مان</text>
+    <line x1="168" y1="278" x2="232" y2="278" stroke="#c2b280" stroke-width="0.9" opacity="0.65"/>
+    <text x="200" y="292" text-anchor="middle" font-family="Cairo, Tajawal, Segoe UI, Arial, sans-serif" font-size="9.2" font-weight="600" fill="#4d5936">Dolce &amp; Gabbana</text>
+    <text x="200" y="304" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="6.4" font-weight="600" letter-spacing="0.9" fill="#4d5936" opacity="0.78">EAU DE PARFUM • 100 ML</text>
+  </g>
+  <rect x="16" y="16" width="368" height="368" rx="18" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.5"/>
+</svg>
