@@ -875,6 +875,344 @@
     });
   }
 
+  function wireImagePreview() {
+    if (document.getElementById('ls-img-preview-styles')) return;
+
+    const style = document.createElement('style');
+    style.id = 'ls-img-preview-styles';
+    style.textContent = `
+      img[data-ls-preview="1"] {
+        cursor: zoom-in;
+        transition: transform 0.22s ease, filter 0.22s ease;
+      }
+      img[data-ls-preview="1"]:hover {
+        filter: brightness(1.03) contrast(1.02);
+      }
+      #ls-hover-preview {
+        position: fixed;
+        z-index: 9998;
+        width: 340px;
+        max-width: calc(100vw - 24px);
+        background: #ffffff;
+        border: 1px solid rgba(15, 23, 42, 0.12);
+        border-radius: 22px;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.26), 0 4px 16px rgba(15, 23, 42, 0.10);
+        padding: 12px;
+        pointer-events: none;
+        opacity: 0;
+        transform: scale(0.95);
+        transition: opacity 0.16s ease, transform 0.16s ease;
+        direction: rtl;
+      }
+      #ls-hover-preview.ls-show {
+        opacity: 1;
+        transform: scale(1);
+      }
+      #ls-hover-preview .ls-hp-imgbox {
+        width: 100%;
+        height: 300px;
+        background: #f8fafc;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        padding: 8px;
+      }
+      #ls-hover-preview .ls-hp-imgbox img {
+        max-width: 100%;
+        max-height: 100%;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        border-radius: 12px;
+      }
+      #ls-lightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: rgba(15, 23, 42, 0.82);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        direction: rtl;
+      }
+      #ls-lightbox.ls-open {
+        display: flex;
+      }
+      #ls-lightbox .ls-lb-card {
+        position: relative;
+        width: min(94vw, 560px);
+        max-height: 92vh;
+        background: #ffffff;
+        border-radius: 26px;
+        padding: 18px;
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.45);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        overflow: hidden;
+      }
+      #ls-lightbox .ls-lb-imgbox {
+        width: 100%;
+        max-height: 68vh;
+        background: #f8fafc;
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        padding: 10px;
+      }
+      #ls-lightbox .ls-lb-imgbox img {
+        max-width: 100%;
+        max-height: 64vh;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border-radius: 12px;
+      }
+    `;
+    document.head.appendChild(style);
+
+    // Floating hover preview card
+    const hoverBox = document.createElement('div');
+    hoverBox.id = 'ls-hover-preview';
+    hoverBox.setAttribute('aria-hidden', 'true');
+    const hpImgBox = document.createElement('div');
+    hpImgBox.className = 'ls-hp-imgbox';
+    const hpImg = document.createElement('img');
+    hpImg.alt = '';
+    hpImgBox.appendChild(hpImg);
+    const hpMeta = document.createElement('div');
+    hpMeta.className = 'pt-2.5 px-1';
+    const hpRow = document.createElement('div');
+    hpRow.className = 'flex items-center justify-between gap-2';
+    const hpTitle = document.createElement('div');
+    hpTitle.className = 'text-sm font-extrabold text-slate-900 truncate';
+    const hpPrice = document.createElement('div');
+    hpPrice.className = 'text-xs font-extrabold text-amber-700 whitespace-nowrap';
+    hpRow.appendChild(hpTitle);
+    hpRow.appendChild(hpPrice);
+    const hpDesc = document.createElement('div');
+    hpDesc.className = 'text-[11px] text-slate-500 mt-1 line-clamp-2 leading-relaxed';
+    const hpHint = document.createElement('div');
+    hpHint.className = 'text-[10px] font-bold text-slate-400 mt-1.5';
+    hpHint.textContent = 'اضغط على الصورة لفتحها بالحجم الكامل';
+    hpMeta.appendChild(hpRow);
+    hpMeta.appendChild(hpDesc);
+    hpMeta.appendChild(hpHint);
+    hoverBox.appendChild(hpImgBox);
+    hoverBox.appendChild(hpMeta);
+    document.body.appendChild(hoverBox);
+
+    // Full-screen lightbox modal
+    const lb = document.createElement('div');
+    lb.id = 'ls-lightbox';
+    lb.setAttribute('role', 'dialog');
+    lb.setAttribute('aria-modal', 'true');
+    lb.setAttribute('aria-label', 'معاينة الصورة بوضوح');
+    const lbCard = document.createElement('div');
+    lbCard.className = 'ls-lb-card';
+    const lbClose = document.createElement('button');
+    lbClose.type = 'button';
+    lbClose.setAttribute('aria-label', 'إغلاق المعاينة');
+    lbClose.className = 'absolute top-3 left-3 w-9 h-9 rounded-full bg-slate-900/85 hover:bg-slate-900 text-white text-lg font-bold flex items-center justify-center shadow-lg transition-colors z-10';
+    lbClose.textContent = '×';
+    const lbImgBox = document.createElement('div');
+    lbImgBox.className = 'ls-lb-imgbox';
+    const lbImg = document.createElement('img');
+    lbImg.alt = '';
+    lbImgBox.appendChild(lbImg);
+    const lbMeta = document.createElement('div');
+    lbMeta.className = 'px-1 flex flex-col gap-1';
+    const lbRow = document.createElement('div');
+    lbRow.className = 'flex items-center justify-between gap-3';
+    const lbTitle = document.createElement('h3');
+    lbTitle.className = 'text-base sm:text-lg font-extrabold text-slate-900';
+    const lbPrice = document.createElement('span');
+    lbPrice.className = 'text-sm sm:text-base font-black text-amber-700 whitespace-nowrap';
+    lbRow.appendChild(lbTitle);
+    lbRow.appendChild(lbPrice);
+    const lbDesc = document.createElement('p');
+    lbDesc.className = 'text-xs sm:text-sm text-slate-600 leading-relaxed';
+    lbMeta.appendChild(lbRow);
+    lbMeta.appendChild(lbDesc);
+    lbCard.appendChild(lbClose);
+    lbCard.appendChild(lbImgBox);
+    lbCard.appendChild(lbMeta);
+    lb.appendChild(lbCard);
+    document.body.appendChild(lb);
+
+    function isPreviewableImage(el) {
+      if (!el || el.tagName !== 'IMG') return false;
+      if (el.closest('#ls-hover-preview') || el.closest('#ls-lightbox')) return false;
+      const rawSrc = el.getAttribute('src') || '';
+      if (!rawSrc || rawSrc.includes('flags/') || rawSrc.includes('لوجو')) return false;
+      if (!rawSrc.startsWith('photo/') && !/^https?:\/\//i.test(rawSrc)) return false;
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 36 || rect.height < 36) return false;
+      return true;
+    }
+
+    function extractMeta(img) {
+      const card = img.closest('.rounded-3xl, .rounded-2xl.shadow, [data-product-card], li, .flex.gap-3');
+      let title = (img.getAttribute('alt') || '').trim();
+      let desc = '';
+      let price = '';
+      if (card) {
+        const h = card.querySelector('h3, h4');
+        if (h && h.textContent.trim()) title = h.textContent.trim();
+        const p = card.querySelector('p');
+        if (p && p.textContent.trim()) desc = p.textContent.trim();
+        const priceEl = Array.from(card.querySelectorAll('span, div')).find((node) => {
+          if (node.children.length > 2) return false;
+          const t = (node.textContent || '').trim();
+          return /\d/.test(t) && t.includes('ج.م') && t.length <= 20;
+        });
+        if (priceEl) price = priceEl.textContent.replace(/\s+/g, ' ').trim();
+      }
+      return { title, desc, price, src: img.currentSrc || img.getAttribute('src') || '' };
+    }
+
+    function markImages() {
+      document.querySelectorAll('img').forEach((img) => {
+        if (isPreviewableImage(img)) {
+          img.setAttribute('data-ls-preview', '1');
+          if (!img.hasAttribute('title')) {
+            img.setAttribute('title', 'قف بالماوس أو اضغط لعرض الصورة بوضوح');
+          }
+        }
+      });
+    }
+
+    function positionHoverPreview(anchorImg) {
+      const rect = anchorImg.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const boxW = Math.min(340, vw - 24);
+      hoverBox.style.width = boxW + 'px';
+      const boxH = hoverBox.offsetHeight || 390;
+      const gap = 14;
+
+      let left;
+      if (rect.left - gap - boxW >= 12) {
+        left = rect.left - gap - boxW;
+      } else if (rect.right + gap + boxW <= vw - 12) {
+        left = rect.right + gap;
+      } else {
+        left = Math.max(12, Math.min(vw - boxW - 12, rect.left + rect.width / 2 - boxW / 2));
+      }
+
+      let top = rect.top + rect.height / 2 - boxH / 2;
+      if (top < 12) top = 12;
+      if (top + boxH > vh - 12) top = Math.max(12, vh - boxH - 12);
+
+      hoverBox.style.left = Math.round(left) + 'px';
+      hoverBox.style.top = Math.round(top) + 'px';
+    }
+
+    let hoverTimer = null;
+    let activeHoverImg = null;
+    const canHover = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)').matches : true;
+
+    function hideHoverPreview() {
+      clearTimeout(hoverTimer);
+      hoverTimer = null;
+      activeHoverImg = null;
+      hoverBox.classList.remove('ls-show');
+    }
+
+    function showHoverPreview(img) {
+      if (!canHover || lb.classList.contains('ls-open')) return;
+      const meta = extractMeta(img);
+      if (!meta.src) return;
+      activeHoverImg = img;
+      hpImg.src = meta.src;
+      hpImg.alt = meta.title;
+      hpTitle.textContent = meta.title || 'معاينة العطر';
+      hpPrice.textContent = meta.price || '';
+      hpDesc.textContent = meta.desc || '';
+      hpDesc.style.display = meta.desc ? '' : 'none';
+      positionHoverPreview(img);
+      hoverBox.classList.add('ls-show');
+      requestAnimationFrame(() => {
+        if (activeHoverImg === img) positionHoverPreview(img);
+      });
+    }
+
+    function openLightbox(img) {
+      hideHoverPreview();
+      const meta = extractMeta(img);
+      if (!meta.src) return;
+      lbImg.src = meta.src;
+      lbImg.alt = meta.title;
+      lbTitle.textContent = meta.title || 'معاينة الصورة';
+      lbPrice.textContent = meta.price || '';
+      lbDesc.textContent = meta.desc || '';
+      lbDesc.style.display = meta.desc ? '' : 'none';
+      lb.classList.add('ls-open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+      if (!lb.classList.contains('ls-open')) return;
+      lb.classList.remove('ls-open');
+      document.body.style.overflow = '';
+    }
+
+    document.addEventListener('mouseover', (e) => {
+      const target = e.target;
+      if (!isPreviewableImage(target)) return;
+      if (target === activeHoverImg) return;
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => showHoverPreview(target), 110);
+    }, true);
+
+    document.addEventListener('mouseout', (e) => {
+      const target = e.target;
+      if (target && target.tagName === 'IMG' && (target === activeHoverImg || hoverTimer)) {
+        hideHoverPreview();
+      }
+    }, true);
+
+    document.addEventListener('scroll', hideHoverPreview, { passive: true, capture: true });
+    window.addEventListener('resize', hideHoverPreview, { passive: true });
+
+    document.addEventListener('click', (e) => {
+      const target = e.target;
+      if (!isPreviewableImage(target)) return;
+      // Ignore clicks inside buttons/links unless it's strictly the product image itself
+      const interactive = target.closest('button');
+      if (interactive) return;
+      const link = target.closest('a');
+      if (link) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openLightbox(target);
+    }, true);
+
+    lbClose.addEventListener('click', closeLightbox);
+    lb.addEventListener('click', (e) => {
+      if (e.target === lb) closeLightbox();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        hideHoverPreview();
+        closeLightbox();
+      }
+    });
+
+    markImages();
+    if (window.MutationObserver) {
+      const mo = new MutationObserver(() => markImages());
+      mo.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     try {
       localStorage.removeItem('luxury_scent_my_orders_v1');
@@ -885,6 +1223,7 @@
     wireHeaderCartAndNav();
     wireProductCards();
     wireHomeTracking();
+    wireImagePreview();
     syncCartBadges();
   });
 })();
