@@ -427,8 +427,8 @@
               <input id="edit-cust-name" type="text" required minlength="3" maxlength="120" class="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
             </div>
             <div>
-              <label for="edit-cust-phone" class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف (11 رقم) *</label>
-              <input id="edit-cust-phone" type="tel" required inputmode="numeric" maxlength="11" pattern="01[0125][0-9]{8}" dir="ltr" placeholder="01012345678" class="w-full h-10 px-3 text-sm font-mono bg-white border border-slate-300 rounded-lg text-right focus:outline-none focus:ring-2 focus:ring-sky-600">
+              <label for="edit-cust-phone" class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف (مصري أو دولي) *</label>
+              <input id="edit-cust-phone" type="tel" required inputmode="numeric" maxlength="15" dir="ltr" placeholder="01012345678" class="w-full h-10 px-3 text-sm font-mono bg-white border border-slate-300 rounded-lg text-left focus:outline-none focus:ring-2 focus:ring-sky-600">
             </div>
           </div>
           <div>
@@ -578,6 +578,7 @@
     </div>
   </div>
 
+  <script src="countries-data.js?v=1"></script>
   <script>
     // Token stored strictly in JS memory (never localStorage or sessionStorage)
     let factoryToken = null;
@@ -1066,7 +1067,12 @@
       document.getElementById('edit-order-error').classList.add('hidden');
       document.getElementById('edit-modal-subtitle').textContent = `${o.id} · ${o.sourcePage || 'المتجر'}`;
       document.getElementById('edit-cust-name').value = o.customerName || '';
-      document.getElementById('edit-cust-phone').value = o.customerPhone || '';
+      const editPhoneField = document.getElementById('edit-cust-phone');
+      if (editPhoneField.__countryPhoneApi) {
+        editPhoneField.__countryPhoneApi.setValueAutoDetect(o.customerPhone || '');
+      } else {
+        editPhoneField.value = o.customerPhone || '';
+      }
       document.getElementById('edit-cust-addr').value = o.customerAddress || '';
 
       const purchaseSelect = document.getElementById('edit-purchase-type');
@@ -1393,17 +1399,16 @@
     const editNameEl = document.getElementById('edit-cust-name');
     const editPhoneEl = document.getElementById('edit-cust-phone');
     const editAddrEl = document.getElementById('edit-cust-addr');
+    const editPhonePicker = typeof window.attachCountryPhonePicker === 'function'
+      ? window.attachCountryPhonePicker({
+          input: editPhoneEl,
+          defaultIso: 'EG'
+        })
+      : null;
+
     editNameEl.addEventListener('input', () => {
       const cleaned = editNameEl.value.replace(/[^\p{L}\s.'-]/gu, '');
       if (editNameEl.value !== cleaned) editNameEl.value = cleaned;
-    });
-    editPhoneEl.addEventListener('input', () => {
-      const digits = editPhoneEl.value
-        .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-        .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-        .replace(/\D/g, '')
-        .slice(0, 11);
-      if (editPhoneEl.value !== digits) editPhoneEl.value = digits;
     });
 
     document.getElementById('edit-order-form').addEventListener('submit', async (e) => {
@@ -1414,11 +1419,6 @@
       errBox.classList.add('hidden');
 
       const cleanedName = editNameEl.value.replace(/\s+/g, ' ').trim();
-      const cleanedPhone = editPhoneEl.value
-        .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-        .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-        .replace(/\D/g, '')
-        .slice(0, 11);
       const cleanedAddr = editAddrEl.value.replace(/\s+/g, ' ').trim();
 
       if (!cleanedName || !/^[\p{L}\s.'-]+$/u.test(cleanedName) || (cleanedName.match(/\p{L}/gu) || []).length < 3) {
@@ -1427,13 +1427,25 @@
         editNameEl.focus();
         return;
       }
-      if (!/^01[0125]\d{8}$/.test(cleanedPhone)) {
-        errBox.textContent = cleanedPhone.length !== 11
-          ? `رقم الهاتف يجب أن يتكون من 11 رقم بالضبط (المكتوب الآن: ${cleanedPhone.length}).`
-          : 'أدخل رقم موبايل مصري صحيح يبدأ بـ 010 أو 011 أو 012 أو 015.';
-        errBox.classList.remove('hidden');
-        editPhoneEl.focus();
-        return;
+
+      let cleanedPhone = '';
+      if (editPhonePicker) {
+        const res = editPhonePicker.validate(true);
+        if (!res.valid) {
+          errBox.textContent = res.message;
+          errBox.classList.remove('hidden');
+          editPhonePicker.focus();
+          return;
+        }
+        cleanedPhone = res.fullPhone;
+      } else {
+        cleanedPhone = editPhoneEl.value.replace(/\D/g, '').slice(0, 15);
+        if (!cleanedPhone) {
+          errBox.textContent = 'يرجى إدخال رقم هاتف صحيح.';
+          errBox.classList.remove('hidden');
+          editPhoneEl.focus();
+          return;
+        }
       }
       if (cleanedAddr.length < 5 || (cleanedAddr.match(/\p{L}/gu) || []).length < 3) {
         errBox.textContent = 'يرجى كتابة العنوان / المحافظة بشكل صحيح (5 أحرف على الأقل).';

@@ -283,20 +283,18 @@
             <form id="ls-checkout-section" class="space-y-4 border-t border-slate-200 pt-4" novalidate>
               <h3 class="text-sm font-bold text-slate-900">تفاصيل الشراء والتجهيز بالمصنع</h3>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label for="ls-customer-name" class="block text-xs font-bold text-slate-700 mb-1">اسم العميل *</label>
-                  <input id="ls-customer-name" type="text" required minlength="3" maxlength="120" autocomplete="name" placeholder="الاسم بالكامل (حروف فقط)" class="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
-                  <p id="ls-name-err" class="hidden text-[11px] font-bold text-rose-700 mt-1"></p>
-                </div>
-                <div>
-                  <label for="ls-customer-phone" class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1">
-                    <span>رقم الهاتف (11 رقم) *</span>
-                    <span id="ls-phone-count" class="font-mono text-[11px] text-slate-500">0/11</span>
-                  </label>
-                  <input id="ls-customer-phone" type="tel" required inputmode="numeric" maxlength="11" pattern="01[0125][0-9]{8}" autocomplete="tel" placeholder="01012345678" dir="ltr" class="w-full h-10 px-3 text-sm font-mono bg-white border border-slate-300 rounded-lg text-right focus:outline-none focus:ring-2 focus:ring-sky-600">
-                  <p id="ls-phone-err" class="hidden text-[11px] font-bold text-rose-700 mt-1"></p>
-                </div>
+              <div>
+                <label for="ls-customer-name" class="block text-xs font-bold text-slate-700 mb-1">اسم العميل *</label>
+                <input id="ls-customer-name" type="text" required minlength="3" maxlength="120" autocomplete="name" placeholder="الاسم بالكامل (حروف فقط)" class="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+                <p id="ls-name-err" class="hidden text-[11px] font-bold text-rose-700 mt-1"></p>
+              </div>
+              <div>
+                <label for="ls-customer-phone" class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1">
+                  <span>رقم الهاتف (مصري أو دولي) *</span>
+                  <span id="ls-phone-count" class="font-mono text-[11px] text-slate-500">0/11</span>
+                </label>
+                <input id="ls-customer-phone" type="tel" required inputmode="numeric" maxlength="15" autocomplete="tel" placeholder="01012345678" dir="ltr" class="w-full h-10 px-3 text-sm font-mono bg-white border border-slate-300 rounded-lg text-left focus:outline-none focus:ring-2 focus:ring-sky-600">
+                <p id="ls-phone-err" class="hidden text-[11px] font-bold text-rose-700 mt-1"></p>
               </div>
 
               <div>
@@ -448,26 +446,63 @@
       return setFieldState(nameInput, 'ls-name-err', '');
     }
 
+    let lsPhonePicker = null;
+    function showPhoneErr(message) {
+      const errEl = document.getElementById('ls-phone-err');
+      if (message) {
+        if (errEl) {
+          errEl.textContent = message;
+          errEl.classList.remove('hidden');
+        }
+        return false;
+      }
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.classList.add('hidden');
+      }
+      return true;
+    }
+
+    function ensurePhonePickerAttached() {
+      if (lsPhonePicker) return lsPhonePicker;
+      if (typeof window.attachCountryPhonePicker === 'function') {
+        lsPhonePicker = window.attachCountryPhonePicker({
+          input: phoneInput,
+          counterEl: phoneCountEl,
+          defaultIso: 'EG',
+          onChange: (res) => {
+            if (res.empty) showPhoneErr('');
+            else showPhoneErr(res.valid ? '' : res.message);
+          }
+        });
+      }
+      return lsPhonePicker;
+    }
+
+    ensurePhonePickerAttached();
+    if (!lsPhonePicker) {
+      const s = document.createElement('script');
+      s.src = 'countries-data.js?v=1';
+      s.onload = ensurePhonePickerAttached;
+      document.head.appendChild(s);
+    }
+
     function validatePhone(showIfEmpty) {
-      const digits = toAsciiDigitsLocal(phoneInput.value).replace(/\D/g, '').slice(0, 11);
+      const picker = ensurePhonePickerAttached();
+      if (picker) {
+        const res = picker.validate(showIfEmpty);
+        if (res.empty) {
+          return showIfEmpty ? showPhoneErr(res.message) : showPhoneErr('');
+        }
+        return res.valid ? showPhoneErr('') : showPhoneErr(res.message);
+      }
+      const digits = toAsciiDigitsLocal(phoneInput.value).replace(/\D/g, '').slice(0, 15);
       if (phoneInput.value !== digits) phoneInput.value = digits;
-      if (phoneCountEl) {
-        const isOk = /^01[0125]\d{8}$/.test(digits);
-        phoneCountEl.textContent = isOk ? '11/11 ✓' : `${digits.length}/11`;
-        phoneCountEl.className = isOk
-          ? 'font-mono text-[11px] font-bold text-emerald-700'
-          : (digits.length > 0 && digits.length < 11 ? 'font-mono text-[11px] font-bold text-amber-700' : 'font-mono text-[11px] text-slate-500');
-      }
       if (!digits) {
-        return showIfEmpty ? setFieldState(phoneInput, 'ls-phone-err', 'يرجى إدخال رقم الهاتف (11 رقم).') : setFieldState(phoneInput, 'ls-phone-err', '');
+        return showIfEmpty ? setFieldState(phoneInput, 'ls-phone-err', 'يرجى إدخال رقم الهاتف.') : setFieldState(phoneInput, 'ls-phone-err', '');
       }
-      if (digits.length !== 11) {
-        return setFieldState(phoneInput, 'ls-phone-err', `رقم الهاتف يجب أن يكون 11 رقم بالضبط (المكتوب الآن: ${digits.length}).`);
-      }
-      if (!/^01[0125]\d{8}$/.test(digits)) {
-        return setFieldState(phoneInput, 'ls-phone-err', 'أدخل رقم موبايل مصري صحيح يبدأ بـ 010 أو 011 أو 012 أو 015.');
-      }
-      return setFieldState(phoneInput, 'ls-phone-err', '');
+      const ok = /^01[0125]\d{8}$/.test(digits) || (!digits.startsWith('01') && /^[1-9]\d{6,14}$/.test(digits));
+      return ok ? setFieldState(phoneInput, 'ls-phone-err', '') : setFieldState(phoneInput, 'ls-phone-err', 'أدخل رقم هاتف مصري صحيح (11 رقم) أو رقم دولي صحيح.');
     }
 
     function validateAddress(showIfEmpty) {
@@ -495,8 +530,14 @@
     });
     nameInput.addEventListener('blur', () => validateName(false));
 
-    phoneInput.addEventListener('input', () => validatePhone(false));
-    phoneInput.addEventListener('blur', () => validatePhone(false));
+    if (!lsPhonePicker) {
+      phoneInput.addEventListener('input', () => {
+        if (!lsPhonePicker) validatePhone(false);
+      });
+      phoneInput.addEventListener('blur', () => {
+        if (!lsPhonePicker) validatePhone(false);
+      });
+    }
 
     addrInput.addEventListener('input', () => validateAddress(false));
     addrInput.addEventListener('blur', () => validateAddress(false));
@@ -520,8 +561,9 @@
       const addrOk = validateAddress(true);
       const notesOk = validateNotes();
 
+      const phoneRes = lsPhonePicker ? lsPhonePicker.validate(true) : null;
       const customerName = nameInput.value.replace(/\s+/g, ' ').trim();
-      const customerPhone = toAsciiDigitsLocal(phoneInput.value).replace(/\D/g, '').slice(0, 11);
+      const customerPhone = phoneRes ? phoneRes.fullPhone : toAsciiDigitsLocal(phoneInput.value).replace(/\D/g, '').slice(0, 15);
       const customerAddress = addrInput.value.replace(/\s+/g, ' ').trim();
       const paymentMethod = document.getElementById('ls-payment-method').value;
       const bottleSize = document.getElementById('ls-bottle-size').value;

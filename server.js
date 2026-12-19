@@ -158,8 +158,13 @@ function toAsciiDigits(str) {
 
 function normalizePhone(phone) {
   let digits = toAsciiDigits(phone).replace(/[^\d]/g, '');
-  if (digits.startsWith('0020')) digits = '0' + digits.slice(4);
-  else if (digits.startsWith('20') && digits.length >= 11) digits = '0' + digits.slice(2);
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.startsWith('20') && digits.length >= 11 && digits.length <= 13) {
+    const local = digits.slice(2);
+    digits = local.startsWith('0') ? local : '0' + local;
+  } else if (digits.length === 10 && digits.startsWith('1')) {
+    digits = '0' + digits;
+  }
   return digits;
 }
 
@@ -284,17 +289,17 @@ app.post('/api/orders', (req, res) => {
     return res.status(400).json({ error: 'السلة فارغة، يرجى إضافة منتج واحد على الأقل.' });
   }
   const customerName = String(body.customerName || '').replace(/\s+/g, ' ').trim().slice(0, 120);
-  const customerPhone = String(body.customerPhone || '')
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/\D/g, '')
-    .slice(0, 11);
+  const rawCustomerPhone = toAsciiDigits(body.customerPhone || '').trim();
+  const normalizedPhone = normalizePhone(rawCustomerPhone).slice(0, 20);
+  const isValidEg = /^01[0125]\d{8}$/.test(normalizedPhone);
+  const isValidIntl = !normalizedPhone.startsWith('01') && /^[1-9]\d{6,14}$/.test(normalizedPhone);
+  const customerPhone = isValidEg ? normalizedPhone : (rawCustomerPhone.startsWith('+') ? `+${normalizedPhone}` : normalizedPhone);
   const customerAddress = String(body.customerAddress || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   if (!customerName || !/^[\p{L}\s.'-]+$/u.test(customerName) || (customerName.match(/\p{L}/gu) || []).length < 3) {
     return res.status(400).json({ error: 'يرجى إدخال اسم عميل صحيح (حروف فقط، 3 أحرف على الأقل).' });
   }
-  if (!/^01[0125]\d{8}$/.test(customerPhone)) {
-    return res.status(400).json({ error: 'يرجى إدخال رقم موبايل مصري صحيح مكون من 11 رقم.' });
+  if (!isValidEg && !isValidIntl) {
+    return res.status(400).json({ error: 'يرجى إدخال رقم هاتف مصري صحيح (11 رقم) أو رقم دولي صحيح بمفتاح الدولة.' });
   }
   if (customerAddress.length < 5 || (customerAddress.match(/\p{L}/gu) || []).length < 3) {
     return res.status(400).json({ error: 'يرجى كتابة العنوان / المحافظة بشكل صحيح (5 أحرف على الأقل).' });

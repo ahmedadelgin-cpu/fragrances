@@ -40,10 +40,28 @@ export function toAsciiDigits(str) {
 
 export function normalizePhone(phone) {
   let digits = toAsciiDigits(phone).replace(/[^\d]/g, '');
-  if (digits.startsWith('0020')) digits = '0' + digits.slice(4);
-  else if (digits.startsWith('20') && digits.length >= 11) digits = '0' + digits.slice(2);
-  else if (digits.length === 10 && digits.startsWith('1')) digits = '0' + digits;
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.startsWith('20') && digits.length >= 11 && digits.length <= 13) {
+    const local = digits.slice(2);
+    digits = local.startsWith('0') ? local : '0' + local;
+  } else if (digits.length === 10 && digits.startsWith('1')) {
+    digits = '0' + digits;
+  }
   return digits;
+}
+
+function isValidNormalizedPhone(norm) {
+  if (!norm) return false;
+  if (/^01[0125]\d{8}$/.test(norm)) return true;
+  if (norm.startsWith('01')) return false;
+  return /^[1-9]\d{6,14}$/.test(norm);
+}
+
+function formatDisplayPhone(rawPhone, normalizedPhone) {
+  const cleaned = toAsciiDigits(rawPhone).trim();
+  if (/^01[0125]\d{8}$/.test(normalizedPhone)) return normalizedPhone;
+  if (cleaned.startsWith('+')) return `+${normalizedPhone}`;
+  return normalizedPhone;
 }
 
 export function normalizeOrderIdQuery(val) {
@@ -151,13 +169,13 @@ export async function createCloudOrder(payload) {
   const customerName = String(payload.customerName || '').replace(/\s+/g, ' ').trim().slice(0, 120);
   const rawPhone = String(payload.customerPhone || '').trim().slice(0, 40);
   const normalizedPhone = normalizePhone(rawPhone).slice(0, 20);
-  const customerPhone = normalizedPhone;
+  const customerPhone = formatDisplayPhone(rawPhone, normalizedPhone).slice(0, 40);
   const customerAddress = String(payload.customerAddress || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   if (!customerName || !/^[\p{L}\s.'-]+$/u.test(customerName) || (customerName.match(/\p{L}/gu) || []).length < 3) {
     throw new Error('يرجى إدخال اسم عميل صحيح (حروف فقط، 3 أحرف على الأقل).');
   }
-  if (!/^01[0125]\d{8}$/.test(normalizedPhone)) {
-    throw new Error('يرجى إدخال رقم موبايل مصري صحيح مكون من 11 رقم (يبدأ بـ 010 أو 011 أو 012 أو 015).');
+  if (!isValidNormalizedPhone(normalizedPhone)) {
+    throw new Error('يرجى إدخال رقم هاتف مصري صحيح (11 رقم) أو رقم دولي صحيح بمفتاح الدولة.');
   }
   if (customerAddress.length < 5 || (customerAddress.match(/\p{L}/gu) || []).length < 3) {
     throw new Error('يرجى كتابة العنوان / المحافظة بشكل صحيح (5 أحرف على الأقل).');
@@ -455,13 +473,14 @@ export async function updateFactoryOrder(orderId, patch) {
   }
 
   const customerName = String(patch.customerName || '').replace(/\s+/g, ' ').trim().slice(0, 120);
-  const normalizedPhone = normalizePhone(patch.customerPhone).slice(0, 20);
-  const customerPhone = normalizedPhone;
+  const rawPatchPhone = String(patch.customerPhone || '').trim().slice(0, 40);
+  const normalizedPhone = normalizePhone(rawPatchPhone).slice(0, 20);
+  const customerPhone = formatDisplayPhone(rawPatchPhone, normalizedPhone).slice(0, 40);
   if (!customerName || !/^[\p{L}\s.'-]+$/u.test(customerName) || (customerName.match(/\p{L}/gu) || []).length < 3) {
     throw new Error('يرجى إدخال اسم عميل صحيح (حروف فقط، 3 أحرف على الأقل).');
   }
-  if (!/^01[0125]\d{8}$/.test(normalizedPhone)) {
-    throw new Error('يرجى إدخال رقم موبايل مصري صحيح مكون من 11 رقم (يبدأ بـ 010 أو 011 أو 012 أو 015).');
+  if (!isValidNormalizedPhone(normalizedPhone)) {
+    throw new Error('يرجى إدخال رقم هاتف مصري صحيح (11 رقم) أو رقم دولي صحيح بمفتاح الدولة.');
   }
 
   const rawItems = Array.isArray(patch.items) ? patch.items.slice(0, 50) : [];
@@ -612,8 +631,8 @@ export async function updateCustomerCloudOrder(orderId, verificationPhone, paylo
   }
 
   const normPhone = normalizePhone(verificationPhone).slice(0, 20);
-  if (!/^01[0125]\d{8}$/.test(normPhone)) {
-    throw new Error('يرجى إدخال رقم الموبايل المسجل في الطلب (11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015).');
+  if (!isValidNormalizedPhone(normPhone)) {
+    throw new Error('يرجى إدخال رقم الهاتف المسجل في الطلب (مصري 11 رقم أو دولي بمفتاح الدولة).');
   }
 
   const rawItems = Array.isArray(payload.items) ? payload.items.slice(0, 50) : [];

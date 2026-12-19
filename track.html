@@ -346,11 +346,11 @@
 
         <div class="bg-sky-50 border border-sky-200 rounded-xl p-4 space-y-2">
           <label for="cust-edit-verify-phone" class="flex items-center justify-between text-xs font-bold text-sky-950">
-            <span>تأكيد رقم الهاتف المسجل في الطلب (11 رقم) *</span>
+            <span>تأكيد رقم الهاتف المسجل في الطلب (مصري أو دولي) *</span>
             <span id="cust-edit-phone-count" class="font-mono text-[11px] text-sky-700">0/11</span>
           </label>
-          <input id="cust-edit-verify-phone" type="tel" required inputmode="numeric" maxlength="11" pattern="01[0125][0-9]{8}" dir="ltr" placeholder="01012345678" class="w-full h-10 px-3 text-sm font-mono bg-white border border-sky-300 rounded-lg text-right focus:outline-none focus:ring-2 focus:ring-sky-600">
-          <p class="text-[11px] text-sky-800">لحماية طلبك، أدخل نفس رقم الهاتف المسجل (11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015) لاعتماد التعديل.</p>
+          <input id="cust-edit-verify-phone" type="tel" required inputmode="numeric" maxlength="15" dir="ltr" placeholder="01012345678" class="w-full h-10 px-3 text-sm font-mono bg-white border border-sky-300 rounded-lg text-left focus:outline-none focus:ring-2 focus:ring-sky-600">
+          <p class="text-[11px] text-sky-800">لحماية طلبك، اختر الدولة وأدخل نفس رقم الهاتف المسجل عند إنشاء الطلب لاعتماد التعديل.</p>
         </div>
 
         <div id="cust-edit-error" role="alert" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
@@ -380,6 +380,7 @@
     </div>
   </footer>
 
+  <script src="countries-data.js?v=1"></script>
   <script src="catalog-data.js?v=2"></script>
   <script>
     const STAGES = [
@@ -725,8 +726,12 @@
       document.getElementById('cust-edit-address').value = '';
       document.getElementById('cust-edit-notes').value = currentOrder.notes || '';
       const verifyPhoneEl = document.getElementById('cust-edit-verify-phone');
-      verifyPhoneEl.value = lastVerifiedPhone || '';
-      verifyPhoneEl.dispatchEvent(new Event('input'));
+      if (verifyPhoneEl.__countryPhoneApi) {
+        verifyPhoneEl.__countryPhoneApi.setValueAutoDetect(lastVerifiedPhone || '');
+      } else {
+        verifyPhoneEl.value = lastVerifiedPhone || '';
+        verifyPhoneEl.dispatchEvent(new Event('input'));
+      }
       document.getElementById('cust-catalog-search').value = '';
       activeCatalogCat = 'all';
       document.querySelectorAll('#cust-catalog-cats [data-cat-filter]').forEach((b) => {
@@ -860,19 +865,15 @@
 
     const custEditPhoneInput = document.getElementById('cust-edit-verify-phone');
     const custEditPhoneCount = document.getElementById('cust-edit-phone-count');
-    function sanitizeCustPhoneInput() {
-      const digits = toAsciiDigits(custEditPhoneInput.value).replace(/\D/g, '').slice(0, 11);
-      if (custEditPhoneInput.value !== digits) custEditPhoneInput.value = digits;
-      if (custEditPhoneCount) {
-        const ok = /^01[0125]\d{8}$/.test(digits);
-        custEditPhoneCount.textContent = ok ? '11/11 ✓' : `${digits.length}/11`;
-        custEditPhoneCount.className = ok
-          ? 'font-mono text-[11px] font-bold text-emerald-700'
-          : 'font-mono text-[11px] text-sky-700';
-      }
-      return digits;
-    }
-    custEditPhoneInput.addEventListener('input', sanitizeCustPhoneInput);
+    const custPhonePicker = typeof window.attachCountryPhonePicker === 'function'
+      ? window.attachCountryPhonePicker({
+          input: custEditPhoneInput,
+          counterEl: custEditPhoneCount,
+          defaultIso: 'EG',
+          defaultBorderClass: 'border-sky-300',
+          rowClassName: 'flex items-stretch w-full rounded-lg bg-white border border-sky-300 focus-within:ring-2 focus-within:ring-sky-600 focus-within:border-sky-600 transition-colors'
+        })
+      : null;
 
     document.getElementById('customer-edit-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -895,14 +896,23 @@
         return;
       }
 
-      const verifyPhone = sanitizeCustPhoneInput();
-      if (!/^01[0125]\d{8}$/.test(verifyPhone)) {
-        errBox.textContent = verifyPhone.length !== 11
-          ? `رقم الهاتف يجب أن يتكون من 11 رقم بالضبط (المكتوب الآن: ${verifyPhone.length}).`
-          : 'أدخل رقم موبايل مصري صحيح يبدأ بـ 010 أو 011 أو 012 أو 015.';
-        errBox.classList.remove('hidden');
-        custEditPhoneInput.focus();
-        return;
+      let verifyPhone = '';
+      if (custPhonePicker) {
+        const res = custPhonePicker.validate(true);
+        if (!res.valid) {
+          errBox.textContent = res.message;
+          errBox.classList.remove('hidden');
+          custPhonePicker.focus();
+          return;
+        }
+        verifyPhone = res.fullPhone;
+      } else {
+        verifyPhone = toAsciiDigits(custEditPhoneInput.value).replace(/\D/g, '');
+        if (!verifyPhone) {
+          errBox.textContent = 'يرجى إدخال رقم الهاتف المسجل في الطلب.';
+          errBox.classList.remove('hidden');
+          return;
+        }
       }
 
       const payload = {
@@ -989,6 +999,6 @@
       }
     })();
   </script>
-  <script src="cart-store.js?v=6"></script>
+  <script src="cart-store.js?v=7"></script>
 </body>
 </html>
