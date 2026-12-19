@@ -257,35 +257,142 @@
     return BY_ISO[String(iso || 'EG').toUpperCase()] || BY_ISO.EG;
   }
 
+  function hasLongerDialPrefix(dialPrefix) {
+    return COUNTRIES.some((c) => c.dial.length > dialPrefix.length && c.dial.startsWith(dialPrefix));
+  }
+
+  function findExactDialCountry(dialCode) {
+    for (const c of BY_DIAL_DESC) {
+      if (c.dial === dialCode) return c;
+    }
+    return null;
+  }
+
+  function matchCountryWhileTyping(rawPhone, allowBareDial, isPasteOrFinal) {
+    const cleaned = toAsciiDigits(rawPhone).trim();
+    const hasPlus = cleaned.startsWith('+');
+    const digitsOnly = cleaned.replace(/\D/g, '');
+    const has00 = !hasPlus && digitsOnly.startsWith('00');
+
+    if (!cleaned) {
+      return { status: 'empty' };
+    }
+
+    // 1. Explicit international prefix: "+" or "00"
+    if (hasPlus || has00) {
+      const intl = has00 ? digitsOnly.slice(2) : digitsOnly;
+      const prefixChar = hasPlus ? '+' : '00';
+      if (!intl) {
+        return { status: 'pending', sanitized: prefixChar };
+      }
+
+      // Check longest dial match first (3 -> 2 -> 1)
+      const maxLen = Math.min(3, intl.length);
+      for (let len = maxLen; len >= 1; len--) {
+        const slice = intl.slice(0, len);
+        const exact = findExactDialCountry(slice);
+        if (exact) {
+          const rest = intl.slice(len);
+          // If shorter code could still become a longer code (e.g. +96 or +97 or +1 vs +1xxx), wait until user types past it or finishes
+          if (rest.length === 0 && hasLongerDialPrefix(slice)) {
+            return { status: 'pending', sanitized: `${prefixChar}${intl}` };
+          }
+          // For 1-digit codes like +1 or +7, switch as soon as at least 1 local digit follows
+          if (len === 1 && rest.length === 0 && !isPasteOrFinal) {
+            return { status: 'pending', sanitized: `${prefixChar}${intl}` };
+          }
+          if (exact.iso === 'EG') {
+            return {
+              status: 'matched',
+              country: exact,
+              localDigits: rest ? (rest.startsWith('0') ? rest : '0' + rest) : ''
+            };
+          }
+          return {
+            status: 'matched',
+            country: exact,
+            localDigits: rest
+          };
+        }
+      }
+
+      // Still typing an incomplete 1-2 digit prefix (e.g., +9, +96, +97, +21)
+      if (intl.length <= 3 && hasLongerDialPrefix(intl)) {
+        return { status: 'pending', sanitized: `${prefixChar}${intl}` };
+      }
+
+      return { status: 'none' };
+    }
+
+    // 2. Bare digits WITHOUT "+" or "00"
+    if (!digitsOnly) return { status: 'empty' };
+
+    // Always treat local Egyptian mobile prefix (010, 011, 012, 015) as Egypt
+    if (/^01[0125]/.test(digitsOnly) || digitsOnly === '0' || digitsOnly === '01') {
+      return { status: 'egypt_local', country: BY_ISO.EG, localDigits: digitsOnly };
+    }
+
+    if (!allowBareDial) {
+      return { status: 'none' };
+    }
+
+    // Egypt written with country code without + (2010..., 2011..., 2012..., 2015...)
+    if (/^20(0?1[0125]\d*)$/.test(digitsOnly) && digitsOnly.length >= 4) {
+      const rest = digitsOnly.slice(2);
+      return {
+        status: 'matched',
+        country: BY_ISO.EG,
+        localDigits: rest.startsWith('0') ? rest : '0' + rest
+      };
+    }
+
+    // Detect 3-digit Arab & global dial codes immediately (e.g. 966..., 971..., 965..., 212..., 380...)
+    if (digitsOnly.length >= 3) {
+      const c3 = findExactDialCountry(digitsOnly.slice(0, 3));
+      if (c3) {
+        return {
+          status: 'matched',
+          country: c3,
+          localDigits: digitsOnly.slice(3)
+        };
+      }
+    }
+
+    // Detect unique 2-digit global dial codes once >= 4 digits are typed (e.g. 4474..., 3361..., 4915..., 9050...)
+    if (digitsOnly.length >= 4) {
+      const p2 = digitsOnly.slice(0, 2);
+      if (!hasLongerDialPrefix(p2)) {
+        const c2 = findExactDialCountry(p2);
+        if (c2 && c2.iso !== 'EG') {
+          return {
+            status: 'matched',
+            country: c2,
+            localDigits: digitsOnly.slice(2)
+          };
+        }
+      }
+    }
+
+    // Detect US/Canada (+1) when 11 digits starting with 1 followed by [2-9] (never collides with Egypt 10/11/12/15)
+    if (digitsOnly.length === 11 && /^1[2-9]\d{9}$/.test(digitsOnly)) {
+      return { status: 'matched', country: BY_ISO.US, localDigits: digitsOnly.slice(1) };
+    }
+    // Detect Russia (+7) when 11 digits starting with 79...
+    if (digitsOnly.length === 11 && /^7\d{10}$/.test(digitsOnly)) {
+      return { status: 'matched', country: BY_ISO.RU, localDigits: digitsOnly.slice(1) };
+    }
+
+    return { status: 'none' };
+  }
+
   function detectCountryFromPhone(rawPhone) {
     const cleaned = toAsciiDigits(rawPhone).trim();
     const digits = cleaned.replace(/\D/g, '');
     if (!digits) return { country: BY_ISO.EG, localDigits: '' };
 
-    // Local Egyptian format (01XXXXXXXXX or 1XXXXXXXXX)
-    if (!cleaned.startsWith('+') && !digits.startsWith('00')) {
-      if (/^01[0125]\d{0,8}$/.test(digits)) {
-        return { country: BY_ISO.EG, localDigits: digits };
-      }
-      if (/^20(0?1[0125]\d{8})$/.test(digits)) {
-        const rest = digits.slice(2);
-        return { country: BY_ISO.EG, localDigits: rest.startsWith('0') ? rest : '0' + rest };
-      }
-    }
-
-    const intl = digits.startsWith('00') ? digits.slice(2) : digits;
-    if (cleaned.startsWith('+') || digits.startsWith('00') || intl.length >= 10) {
-      for (const c of BY_DIAL_DESC) {
-        if (intl.startsWith(c.dial)) {
-          const rest = intl.slice(c.dial.length);
-          if (c.iso === 'EG') {
-            return { country: c, localDigits: rest.startsWith('0') ? rest : (rest ? '0' + rest : '') };
-          }
-          if (rest.length >= 4 && rest.length <= 15) {
-            return { country: c, localDigits: rest };
-          }
-        }
-      }
+    const res = matchCountryWhileTyping(rawPhone, true, true);
+    if (res.status === 'matched' || res.status === 'egypt_local') {
+      return { country: res.country, localDigits: res.localDigits };
     }
 
     return { country: BY_ISO.EG, localDigits: digits };
@@ -408,6 +515,8 @@
     input.dataset.countryPickerAttached = '1';
 
     let selectedCountry = getCountryByIso(config.defaultIso || 'EG');
+    let manualSelection = false;
+    let wasAutoDetected = false;
     const counterEl = config.counterEl || null;
     const onChange = typeof config.onChange === 'function' ? config.onChange : null;
 
@@ -433,17 +542,44 @@
     dropdown.className = 'hidden absolute left-0 right-0 min-w-[280px] sm:min-w-[320px] max-w-[calc(100vw-2rem)] top-[calc(100%+4px)] z-[100] bg-white border border-slate-300 rounded-xl shadow-2xl overflow-hidden';
     dropdown.innerHTML = createCountryDropdownMarkup();
 
+    const statusBar = document.createElement('div');
+    statusBar.dir = 'rtl';
+    statusBar.className = 'flex items-center justify-between gap-2 mt-1.5 text-[11px]';
+
     input.parentNode.insertBefore(container, input);
     row.appendChild(triggerBtn);
     row.appendChild(input);
     container.appendChild(row);
     container.appendChild(dropdown);
+    container.appendChild(statusBar);
 
     // Clean inner input styling so outer row owns the border/ring
     input.classList.remove('border', 'border-slate-300', 'border-sky-300', 'border-rose-500', 'border-emerald-500', 'rounded-lg', 'focus:ring-2', 'focus:ring-sky-600', 'text-right');
     input.classList.add('flex-1', 'min-w-0', 'border-0', 'bg-transparent', 'rounded-r-lg', 'focus:outline-none', 'text-left', 'px-3');
-    input.setAttribute('inputmode', 'numeric');
+    input.setAttribute('inputmode', 'tel');
     input.setAttribute('dir', 'ltr');
+
+    function updateStatusBar() {
+      const flagHtml = renderFlagHtml(selectedCountry, 'w-4 h-3');
+      if (wasAutoDetected) {
+        statusBar.innerHTML = `
+          <span class="inline-flex items-center gap-1.5 font-bold text-sky-800">
+            ${flagHtml}
+            <span>تم التعرف تلقائياً: ${escapeAttr(selectedCountry.ar)}</span>
+            <span class="font-mono text-[10px] text-sky-700" dir="ltr">(+${selectedCountry.dial})</span>
+          </span>
+        `;
+      } else {
+        statusBar.innerHTML = `
+          <span class="inline-flex items-center gap-1.5 font-medium text-slate-600">
+            ${flagHtml}
+            <span>${escapeAttr(selectedCountry.ar)}</span>
+            <span class="font-mono text-[10px] text-slate-500" dir="ltr">(+${selectedCountry.dial})</span>
+          </span>
+          <span class="text-[10px] text-slate-400">يدعم الإدخال التلقائي (+966، 971، 010)</span>
+        `;
+      }
+    }
 
     function updateTriggerUI() {
       triggerBtn.innerHTML = `
@@ -453,7 +589,9 @@
       `;
       triggerBtn.title = `${selectedCountry.ar} (+${selectedCountry.dial})`;
       input.placeholder = selectedCountry.example;
-      input.maxLength = selectedCountry.iso === 'EG' ? 11 : Math.max(selectedCountry.max, 12);
+      // Allow enough characters to type "+" or "00" + dial code + local number for live auto-detection
+      input.maxLength = 18;
+      updateStatusBar();
     }
 
     function updateCounter(res) {
@@ -475,16 +613,47 @@
       else row.classList.add(config.defaultBorderClass || 'border-slate-300');
     }
 
-    function sanitizeAndValidate(showBorder) {
+    function sanitizeAndValidate(showBorder, isFinalCheck) {
       const raw = input.value;
-      // Auto-detect if user pastes a full international number starting with + or 00
-      if (/^\s*(\+|00)/.test(raw)) {
-        const detected = detectCountryFromPhone(raw);
-        if (detected.country) {
-          selectedCountry = detected.country;
-          updateTriggerUI();
-          input.value = detected.localDigits;
+      const allowBare = selectedCountry.iso === 'EG' && !manualSelection && !wasAutoDetected;
+      const match = matchCountryWhileTyping(raw, allowBare, Boolean(isFinalCheck));
+
+      if (match.status === 'pending' && !isFinalCheck) {
+        if (input.value !== match.sanitized) {
+          input.value = match.sanitized;
         }
+        if (counterEl) {
+          counterEl.textContent = 'جاري التعرف...';
+          counterEl.className = 'font-mono text-[11px] font-bold text-sky-700';
+        }
+        return {
+          valid: false,
+          empty: false,
+          pending: true,
+          localDigits: match.sanitized,
+          fullPhone: '',
+          normalizedPhone: '',
+          counterText: 'جاري التعرف...',
+          message: 'أكمل كتابة مفتاح الدولة ثم رقم الهاتف.'
+        };
+      }
+
+      if (match.status === 'matched') {
+        selectedCountry = match.country;
+        wasAutoDetected = true;
+        manualSelection = false;
+        input.value = match.localDigits;
+        updateTriggerUI();
+      } else if (match.status === 'egypt_local') {
+        if (selectedCountry.iso !== 'EG') {
+          selectedCountry = BY_ISO.EG;
+          updateTriggerUI();
+        }
+        wasAutoDetected = raw.replace(/\D/g, '').length >= 3;
+        updateStatusBar();
+      } else if (match.status === 'empty') {
+        wasAutoDetected = false;
+        updateStatusBar();
       }
 
       const res = validateCountryPhone(selectedCountry, input.value);
@@ -561,9 +730,11 @@
       const btn = e.target.closest('[data-country-iso]');
       if (!btn) return;
       selectedCountry = getCountryByIso(btn.dataset.countryIso);
+      manualSelection = true;
+      wasAutoDetected = false;
       updateTriggerUI();
       closeDropdown();
-      const res = sanitizeAndValidate(true);
+      const res = sanitizeAndValidate(true, false);
       if (onChange) onChange(res, selectedCountry);
       input.focus();
     });
@@ -573,11 +744,11 @@
     });
 
     input.addEventListener('input', () => {
-      const res = sanitizeAndValidate(true);
+      const res = sanitizeAndValidate(true, false);
       if (onChange) onChange(res, selectedCountry);
     });
     input.addEventListener('blur', () => {
-      const res = sanitizeAndValidate(false);
+      const res = sanitizeAndValidate(false, true);
       if (res.empty) setRowBorderState('default');
       if (onChange) onChange(res, selectedCountry);
     });
@@ -589,13 +760,17 @@
       getCountry: () => selectedCountry,
       setCountryByIso: (iso) => {
         selectedCountry = getCountryByIso(iso);
+        manualSelection = true;
+        wasAutoDetected = false;
         updateTriggerUI();
-        return sanitizeAndValidate(false);
+        return sanitizeAndValidate(false, false);
       },
       setValueAutoDetect: (rawPhone) => {
         const val = String(rawPhone || '').trim();
         if (!val) {
           selectedCountry = BY_ISO.EG;
+          manualSelection = false;
+          wasAutoDetected = false;
           input.value = '';
           updateTriggerUI();
           setRowBorderState('default');
@@ -605,12 +780,14 @@
         }
         const detected = detectCountryFromPhone(val);
         selectedCountry = detected.country;
+        manualSelection = false;
+        wasAutoDetected = true;
         updateTriggerUI();
         input.value = detected.localDigits;
-        return sanitizeAndValidate(false);
+        return sanitizeAndValidate(false, true);
       },
       validate: (showBorderIfEmpty) => {
-        const res = sanitizeAndValidate(true);
+        const res = sanitizeAndValidate(true, true);
         if (res.empty && showBorderIfEmpty) setRowBorderState('error');
         return res;
       },
@@ -625,6 +802,7 @@
   window.LUXURY_COUNTRIES = COUNTRIES;
   window.getLuxuryCountryByIso = getCountryByIso;
   window.detectLuxuryCountryFromPhone = detectCountryFromPhone;
+  window.matchLuxuryCountryWhileTyping = matchCountryWhileTyping;
   window.validateLuxuryCountryPhone = validateCountryPhone;
   window.attachCountryPhonePicker = attachCountryPhonePicker;
 })();
