@@ -544,7 +544,7 @@
     ensureAddressPickerAttached();
     if (!lsAddressPicker) {
       const addrScript = document.createElement('script');
-      addrScript.src = 'address-picker.js?v=1';
+      addrScript.src = 'address-picker.js?v=2';
       addrScript.onload = ensureAddressPickerAttached;
       document.head.appendChild(addrScript);
     }

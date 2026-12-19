@@ -896,17 +896,80 @@
       els.cityDd.classList.remove('hidden');
     }
 
+    const ARABIC_DISTRICT_NUMS = {
+      'الاول': 1,
+      'الثاني': 2,
+      'الثالث': 3,
+      'الرابع': 4,
+      'الخامس': 5,
+      'السادس': 6,
+      'السابع': 7,
+      'الثامن': 8,
+      'التاسع': 9,
+      'العاشر': 10,
+      'الحادي عشر': 11,
+      'الثاني عشر': 12,
+      'الثالث عشر': 13,
+      'الرابع عشر': 14,
+      'الخامس عشر': 15
+    };
+
+    function extractDistrictNumber(label) {
+      const norm = normalizeText(label);
+      const digitMatch = norm.match(/^الحي\s+(\d+)$/);
+      if (digitMatch) return parseInt(digitMatch[1], 10);
+      const wordMatch = norm.match(/^الحي\s+(.+)$/);
+      if (wordMatch && Object.prototype.hasOwnProperty.call(ARABIC_DISTRICT_NUMS, wordMatch[1])) {
+        return ARABIC_DISTRICT_NUMS[wordMatch[1]];
+      }
+      return null;
+    }
+
     function openCenterDropdown(filterQuery) {
       const centers = state.city && Array.isArray(state.city.centers) ? state.city.centers : null;
       if (!centers || centers.length === 0) return;
       closeAllDds();
       const q = normalizeText(filterQuery);
-      const list = centers.filter((x) => !q || normalizeText(x).includes(q));
-      els.centerDd.innerHTML = list.length
-        ? list.map((x) => `
-            <button type="button" data-pick-center="${escapeAttr(x)}" class="w-full text-right px-3 py-2 text-xs font-medium text-slate-900 hover:bg-sky-50 border-b border-slate-100 last:border-b-0">${escapeAttr(x)}</button>
-          `).join('')
-        : `<div class="px-3 py-3 text-center text-xs text-slate-500">يمكنك كتابة اسم الحي مباشرةً.</div>`;
+
+      const numbered = [];
+      const others = [];
+      centers.forEach((x) => {
+        const num = extractDistrictNumber(x);
+        const matches = !q ||
+          normalizeText(x).includes(q) ||
+          (num !== null && (String(num) === q || 'الاحياء'.includes(q) || 'احياء'.includes(q)));
+        if (!matches) return;
+        if (num !== null) numbered.push({ num, label: x });
+        else others.push(x);
+      });
+
+      numbered.sort((a, b) => a.num - b.num);
+
+      let html = '';
+      if (numbered.length > 0) {
+        const numsSummary = numbered.map((d) => d.num).join('-');
+        const chips = numbered.map((d) => {
+          const isSelected = normalizeText(state.centerText) === normalizeText(d.label);
+          const chipCls = isSelected
+            ? 'bg-sky-700 text-white border-sky-700 shadow-xs'
+            : 'bg-white text-slate-900 border-slate-300 hover:bg-sky-100 hover:border-sky-500';
+          return `<button type="button" data-pick-center="${escapeAttr(d.label)}" title="${escapeAttr(d.label)}" aria-label="${escapeAttr(d.label)}" class="min-w-[30px] h-7 px-2 rounded-lg border text-xs font-mono font-bold transition-colors ${chipCls}">${d.num}</button>`;
+        }).join('');
+        html += `
+          <div class="px-3 py-2.5 bg-sky-50/70 border-b border-slate-200">
+            <div class="text-[11px] font-bold text-sky-900 mb-1.5">الأحياء (${numsSummary})</div>
+            <div class="flex flex-wrap items-center gap-1.5">${chips}</div>
+          </div>
+        `;
+      }
+
+      if (others.length > 0) {
+        html += others.map((x) => `
+          <button type="button" data-pick-center="${escapeAttr(x)}" class="w-full text-right px-3 py-2 text-xs font-medium text-slate-900 hover:bg-sky-50 border-b border-slate-100 last:border-b-0">${escapeAttr(x)}</button>
+        `).join('');
+      }
+
+      els.centerDd.innerHTML = html || `<div class="px-3 py-3 text-center text-xs text-slate-500">يمكنك كتابة اسم الحي مباشرةً.</div>`;
       els.centerDd.classList.remove('hidden');
     }
 
