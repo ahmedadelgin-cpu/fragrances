@@ -298,8 +298,7 @@
               </div>
 
               <div>
-                <label for="ls-customer-address" class="block text-xs font-bold text-slate-700 mb-1">العنوان / المحافظة *</label>
-                <input id="ls-customer-address" type="text" required minlength="5" maxlength="200" autocomplete="street-address" placeholder="مثال: القاهرة - مدينة نصر - شارع عباس العقاد" class="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600">
+                <input id="ls-customer-address" type="text" maxlength="200" autocomplete="street-address" class="hidden">
                 <p id="ls-address-err" class="hidden text-[11px] font-bold text-rose-700 mt-1"></p>
               </div>
 
@@ -505,15 +504,66 @@
       return ok ? setFieldState(phoneInput, 'ls-phone-err', '') : setFieldState(phoneInput, 'ls-phone-err', 'أدخل رقم هاتف مصري صحيح (11 رقم) أو رقم دولي صحيح.');
     }
 
+    let lsAddressPicker = null;
+    function showAddrErr(message) {
+      const errEl = document.getElementById('ls-address-err');
+      if (message) {
+        if (errEl) {
+          errEl.textContent = message;
+          errEl.classList.remove('hidden');
+        }
+        return false;
+      }
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.classList.add('hidden');
+      }
+      return true;
+    }
+
+    function ensureAddressPickerAttached() {
+      if (lsAddressPicker) return lsAddressPicker;
+      if (typeof window.attachAddressPicker === 'function') {
+        lsAddressPicker = window.attachAddressPicker({
+          input: addrInput,
+          defaultIso: 'EG',
+          required: true,
+          startCollapsed: false,
+          title: 'معلومات العنوان (Address Information)',
+          onChange: () => {
+            if (lsAddressPicker && lsAddressPicker.getValue()) {
+              const res = lsAddressPicker.validate(false);
+              if (res.valid) showAddrErr('');
+            }
+          }
+        });
+      }
+      return lsAddressPicker;
+    }
+
+    ensureAddressPickerAttached();
+    if (!lsAddressPicker) {
+      const addrScript = document.createElement('script');
+      addrScript.src = 'address-picker.js?v=1';
+      addrScript.onload = ensureAddressPickerAttached;
+      document.head.appendChild(addrScript);
+    }
+
     function validateAddress(showIfEmpty) {
+      const picker = ensureAddressPickerAttached();
+      if (picker) {
+        const res = picker.validate(showIfEmpty);
+        if (!res.valid) return showAddrErr(res.message);
+        return showAddrErr('');
+      }
       const val = addrInput.value.replace(/\s+/g, ' ').trim();
       if (!val) {
-        return showIfEmpty ? setFieldState(addrInput, 'ls-address-err', 'يرجى كتابة العنوان / المحافظة (5 أحرف على الأقل).') : setFieldState(addrInput, 'ls-address-err', '');
+        return showIfEmpty ? showAddrErr('يرجى استكمال معلومات العنوان.') : showAddrErr('');
       }
       if (val.length < 5 || (val.match(/\p{L}/gu) || []).length < 3) {
-        return setFieldState(addrInput, 'ls-address-err', 'اكتب العنوان بشكل صحيح وواضح (المحافظة والمنطقة، 5 أحرف على الأقل).');
+        return showAddrErr('اكتب العنوان بشكل صحيح وواضح (المحافظة والمنطقة، 5 أحرف على الأقل).');
       }
-      return setFieldState(addrInput, 'ls-address-err', '');
+      return showAddrErr('');
     }
 
     function validateNotes() {
@@ -562,9 +612,10 @@
       const notesOk = validateNotes();
 
       const phoneRes = lsPhonePicker ? lsPhonePicker.validate(true) : null;
+      const addrRes = lsAddressPicker ? lsAddressPicker.validate(true) : null;
       const customerName = nameInput.value.replace(/\s+/g, ' ').trim();
       const customerPhone = phoneRes ? phoneRes.fullPhone : toAsciiDigitsLocal(phoneInput.value).replace(/\D/g, '').slice(0, 15);
-      const customerAddress = addrInput.value.replace(/\s+/g, ' ').trim();
+      const customerAddress = (addrRes && addrRes.valid ? addrRes.address : addrInput.value).replace(/\s+/g, ' ').trim().slice(0, 200);
       const paymentMethod = document.getElementById('ls-payment-method').value;
       const bottleSize = document.getElementById('ls-bottle-size').value;
       const notes = notesInput.value.trim();
@@ -574,7 +625,11 @@
         errBox.classList.remove('hidden');
         if (!nameOk) nameInput.focus();
         else if (!phoneOk) phoneInput.focus();
-        else if (!addrOk) addrInput.focus();
+        else if (!addrOk) {
+          if (addrRes && addrRes.focusEl) addrRes.focusEl.focus();
+          else if (lsAddressPicker) lsAddressPicker.focus();
+          else addrInput.focus();
+        }
         else notesInput.focus();
         return;
       }
